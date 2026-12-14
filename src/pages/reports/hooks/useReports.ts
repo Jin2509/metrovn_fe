@@ -1,22 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { subDays } from "date-fns";
 import { useState } from "react";
-import { toast } from "sonner";
-import {
-  apiErrorMessage,
-  reportsApi,
-  type ReportFormat,
-  type RevenueGroup,
-  type TrafficGroup,
-} from "@/lib/api";
+import { apiErrorMessage, reportsApi, type RevenueGroup, type TrafficGroup } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { todayIso } from "@/lib/query-sync";
-import {
-  REPORTS_KEY,
-  downloadBlob,
-  exportFileName,
-  invalidRange,
-} from "@/pages/reports/reports.service";
+import { REPORTS_KEY, invalidRange } from "@/pages/reports/reports.service";
 
 export const REPORT_VIEW = "REPORT_VIEW";
 export const REPORT_TRAFFIC_VIEW = "REPORT_TRAFFIC_VIEW";
@@ -35,7 +23,6 @@ export function useReports() {
   const [trend, setTrend] = useState<RevenueTrend>("DAY");
   const [breakdown, setBreakdown] = useState<RevenueBreakdown>("SERVICE");
   const [traffic, setTraffic] = useState<TrafficGroup>("STATION");
-  const [exporting, setExporting] = useState("");
   const invalid = invalidRange(from, to);
   const range = { from, to };
 
@@ -66,25 +53,6 @@ export function useReports() {
     ),
   );
 
-  const exportReport = async (kind: "revenue" | "traffic", format: ReportFormat) => {
-    if (exporting || invalid) return;
-    setExporting(`${kind}-${format}`);
-    try {
-      const blob =
-        kind === "revenue"
-          ? await reportsApi.exportRevenue({ ...range, groupBy: trend, format })
-          : await reportsApi.exportTraffic({ ...range, groupBy: traffic, format });
-      downloadBlob(
-        blob,
-        exportFileName(kind === "revenue" ? "DoanhThu" : "LuuLuong", from, to, format),
-      );
-    } catch (error) {
-      toast.error(apiErrorMessage(error));
-    } finally {
-      setExporting("");
-    }
-  };
-
   const state = (q: typeof trendQuery) => ({
     data: q.data,
     loading: q.isPending && q.fetchStatus !== "idle",
@@ -110,7 +78,5 @@ export function useReports() {
     trendReport: state(trendQuery),
     breakdownReport: state(breakdownQuery),
     trafficReport: state(trafficQuery),
-    exporting,
-    exportReport,
   };
 }

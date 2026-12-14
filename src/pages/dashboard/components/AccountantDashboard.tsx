@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { DataTable, LoadState, money, Section } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, LoadState, Section } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { apiErrorMessage, paymentsApi, type PaymentView } from "@/lib/api";
 import { useAuth } from "@/lib/auth";

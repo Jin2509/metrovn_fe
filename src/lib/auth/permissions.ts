@@ -56,7 +56,8 @@ export const ROUTE_ACCESS = {
   // Tài chính (đối soát nằm ngay trong danh sách giao dịch)
   "/transactions": FINANCE,
   "/period-closing": ACCOUNTANT,
-  // Giám sát: doanh thu và lưu lượng theo ga. Xuất báo cáo và biểu đồ theo giờ giới hạn ở ACTION_ACCESS.
+  // Giám sát: doanh thu và lưu lượng theo ga. Phần nào hiện (doanh thu, lưu lượng, nút xuất) đọc theo
+  // quyền backend trả về: REPORT_VIEW, REPORT_TRAFFIC_VIEW, REPORT_EXPORT (xem pages/reports/hooks).
   "/reports": EVERYONE,
   "/audit-logs": ADMIN,
   // Hệ thống (tab: tài khoản/phân công ga)
@@ -71,10 +72,6 @@ export const ROUTE_ACCESS = {
 export type ProtectedPath = keyof typeof ROUTE_ACCESS;
 
 export const ACTION_ACCESS = {
-  /** Xuất báo cáo doanh thu — Manager chỉ được xem. */
-  "revenue.export": FINANCE,
-  /** Lưu lượng theo khung giờ của từng ga — dữ liệu vận hành chi tiết. */
-  "stats.hourlyFlow": ADMIN,
   /** Đọc nội dung hội thoại của hành khách với chatbot (dữ liệu cá nhân). */
   "chatbot.conversations": ADMIN,
   /** Thêm, sửa, bật/tắt câu hỏi trong kho tri thức (chatbot_faq). */

@@ -12,3 +12,6 @@ export function initials(name: string) {
     (words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")
   ).toUpperCase();
 }
+
+/** Số tiền VND có phân cách hàng nghìn (vd. 38000 → "38.000 VND"). */
+export const money = (n: number) => new Intl.NumberFormat("vi-VN").format(n) + " VND";

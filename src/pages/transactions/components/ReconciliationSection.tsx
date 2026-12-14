@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FieldError } from "@/components/form-field";
-import { DataTable, money, Section, StatusBadge } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, Section, StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

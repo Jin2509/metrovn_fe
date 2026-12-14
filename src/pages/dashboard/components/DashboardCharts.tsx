@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { money } from "@/components/shared";
+import { money } from "@/lib/utils";
 import type { ReportRow } from "@/lib/api";
 import { chartTooltipStyle } from "@/lib/chart";
 import { shortDay } from "@/pages/reports/reports.service";

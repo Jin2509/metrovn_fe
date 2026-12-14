@@ -44,6 +44,7 @@ const product = (patch: Partial<TicketProductResponse> = {}): TicketProductRespo
   version: 4,
   createdAt: "",
   updatedAt: "",
+  singleJourney: false,
   ...patch,
 });
 

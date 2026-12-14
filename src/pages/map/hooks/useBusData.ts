@@ -23,7 +23,10 @@ export function toBusStops(stationId: string, rows: ApiBusStop[]): BusStop[] {
       walkMinutes: Math.max(1, Math.round((row.distanceMeters ?? 0) / WALK_M_PER_MIN)),
       routes: [],
     };
-    if (row.routeCode && !stop.routes.includes(row.routeCode)) stop.routes.push(row.routeCode);
+    // `routes` là danh sách đã tách; `routeCode` ("8,19") chỉ dùng khi backend cũ không trả `routes`.
+    const codes = row.routes?.length ? row.routes : (row.routeCode ?? "").split(",");
+    for (const code of codes.map((c) => c.trim()))
+      if (code && !stop.routes.includes(code)) stop.routes.push(code);
     byStop.set(row.stopId, stop);
   }
   return [...byStop.values()];

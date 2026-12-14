@@ -96,18 +96,6 @@ describe("canAccessRoute", () => {
 });
 
 describe("can (thao tác)", () => {
-  it("chỉ Admin và Kế toán được xuất báo cáo doanh thu", () => {
-    expect(can("ADMIN", "revenue.export")).toBe(true);
-    expect(can("ACCOUNTANT", "revenue.export")).toBe(true);
-    expect(can("MANAGER", "revenue.export")).toBe(false);
-  });
-
-  it("chỉ Admin xem được lưu lượng theo khung giờ trong trang thống kê", () => {
-    expect(can("ADMIN", "stats.hourlyFlow")).toBe(true);
-    expect(can("MANAGER", "stats.hourlyFlow")).toBe(false);
-    expect(can("ACCOUNTANT", "stats.hourlyFlow")).toBe(false);
-  });
-
   it("chỉ Admin đọc hội thoại và sửa kiến thức/cấu hình chatbot", () => {
     for (const action of ["chatbot.conversations", "chatbot.manage"] as const) {
       expect(can("ADMIN", action), action).toBe(true);

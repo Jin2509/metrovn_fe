@@ -1,4 +1,5 @@
-import { money, StatusBadge } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { PaymentView } from "@/lib/api";

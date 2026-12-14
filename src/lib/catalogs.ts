@@ -63,16 +63,23 @@ export const toTicketType = (p: TicketProductResponse): TicketTypeRow => ({
   status: p.status,
   hasSoldTickets: p.hasSoldTickets,
   version: p.version,
+  singleJourney: p.singleJourney,
 });
 
-type TicketTypeDraft = Omit<TicketTypeRow, "id" | "hasSoldTickets" | "version">;
+type TicketTypeDraft = Omit<TicketTypeRow, "id" | "hasSoldTickets" | "version" | "singleJourney">;
 
 export const ticketTypeCatalog: Catalog<TicketTypeRow, TicketTypeDraft, TicketProductResponse[]> = {
   key: "ticketType",
   noun: "loại vé",
   store: ticketTypesStore,
   labelOf: (t) => t.name,
-  toDraft: ({ id: _id, hasSoldTickets: _sold, version: _version, ...rest }) => rest,
+  toDraft: ({
+    id: _id,
+    hasSoldTickets: _sold,
+    version: _version,
+    singleJourney: _single,
+    ...rest
+  }) => rest,
   empty: () => ({
     code: "",
     name: "",
@@ -107,6 +114,7 @@ export const ticketTypeCatalog: Catalog<TicketTypeRow, TicketTypeDraft, TicketPr
       type: "number",
       required: true,
       min: 1,
+      max: 100_000_000,
       createOnly: true,
       format: money,
       hint: "Đổi giá sau khi tạo: dùng nút Đề xuất giá, chờ Manager duyệt",
@@ -117,13 +125,15 @@ export const ticketTypeCatalog: Catalog<TicketTypeRow, TicketTypeDraft, TicketPr
       type: "number",
       required: true,
       min: 1,
+      max: 12,
     },
     {
       key: "activationWindowDays",
       label: "Hạn kích hoạt (ngày)",
       type: "number",
       required: true,
-      min: 0,
+      min: 1,
+      max: 90,
       hint: "Số ngày được chờ trước lần quẹt đầu tiên",
     },
     {

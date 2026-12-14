@@ -61,11 +61,16 @@ export type TicketTypeRow = {
   hasSoldTickets: boolean;
   /** Gửi lại khi sửa để chống ghi đè. */
   version: number;
+  /** Vé lượt: giá theo km (bảng Giá vé lượt), không đề xuất giá, không đổi thời lượng. */
+  singleJourney: boolean;
 };
 export const ticketTypesStore = createStore<TicketTypeRow[]>([]);
 const DURATION_UNIT_LABEL = { DAY: "ngày", WEEK: "tuần", MONTH: "tháng" } as const;
 /** Thời hạn dễ đọc, ví dụ "1 ngày", "3 tháng". */
-export function formatValidity(ticket: Pick<TicketTypeRow, "durationUnit" | "durationValue">) {
+export function formatValidity(
+  ticket: Pick<TicketTypeRow, "durationUnit" | "durationValue"> & { singleJourney?: boolean },
+) {
+  if (ticket.singleJourney) return "Vé lượt";
   return `${ticket.durationValue} ${DURATION_UNIT_LABEL[ticket.durationUnit]}`;
 }
 

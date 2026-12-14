@@ -7,6 +7,7 @@ export const PARAM_LABELS: Record<string, { label: string; unit: string }> = {
   CPOINT_PER_CHECKIN: { label: "CPoint mỗi lần check-in", unit: "điểm" },
   CPOINT_MAX_CHECKINS_PER_DAY: { label: "Số lần check-in tính điểm mỗi ngày", unit: "lần" },
   CPOINT_MAX_DISCOUNT_VND: { label: "Giảm giá tối đa bằng CPoint", unit: "VND" },
+  CPOINT_MIN_DISCOUNT_VND: { label: "Mức giảm tối thiểu khi dùng CPoint", unit: "VND" },
   PAYMENT_QR_TTL_MINUTES: { label: "Hiệu lực mã QR thanh toán", unit: "phút" },
   PARKING_OVERTIME_FEE_PER_HOUR: { label: "Phí gửi xe quá giờ", unit: "VND/giờ" },
   FARE_ROUNDING_VND: { label: "Bước làm tròn giá vé lượt", unit: "VND" },

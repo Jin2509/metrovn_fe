@@ -1,5 +1,6 @@
 import { Lock } from "lucide-react";
-import { DataTable, money, Section, StatusBadge } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, Section, StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import type { Period } from "@/pages/periodclosing/periodclosing.types";
 

@@ -45,3 +45,8 @@ bun.lockb
 
 # Tạm thời: node_modules cũ bị hỏng — hãy xóa thư mục này rồi bỏ dòng dưới
 /.node_modules_broken/
+
+# Playwright
+/e2e-results/
+/playwright-report/
+/test-results/

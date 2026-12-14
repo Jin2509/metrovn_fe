@@ -10,5 +10,5 @@ export type AnnouncementDraft = Pick<
 };
 
 export type DraftErrors = Partial<
-  Record<"title" | "content" | "line" | "station" | "role" | "period", string>
+  Record<"title" | "content" | "line" | "station" | "role" | "period" | "image", string>
 >;

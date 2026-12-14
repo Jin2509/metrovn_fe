@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ParkingSquare, Ticket } from "lucide-react";
+import { ParkingSquare, Plus, Ticket } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell, PageTabs } from "@/components/app-shell";
 import { CatalogSection } from "@/components/catalog/CatalogSection";
-import { DataTable, LoadState, money, Section, StatusBadge } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, LoadState, Section, StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   apiErrorMessage,
@@ -20,6 +21,7 @@ import { fmtInstant } from "@/lib/query-sync";
 import { formatValidity, ticketTypesStore, type TicketTypeRow } from "@/stores/admin";
 import { ParkingPanel } from "@/pages/parking";
 import { FarePerKmDialog, PriceProposalDialog } from "@/pages/tickets/components/PriceDialogs";
+import { SingleJourneyDialog } from "@/pages/tickets/components/SingleJourneyDialog";
 
 const FARE_MANAGE = "FARE_MANAGE";
 
@@ -65,7 +67,15 @@ function TicketPricingPanel() {
           { h: "Mã", c: (t) => <span className="font-mono text-xs">{t.code}</span> },
           { h: "Loại vé", c: (t) => <b>{t.name}</b> },
           { h: "Thời hạn", c: formatValidity },
-          { h: "Giá", c: (t) => money(t.price) },
+          {
+            h: "Giá",
+            c: (t) =>
+              t.singleJourney ? (
+                <span className="text-muted-foreground">Theo km (xem Giá vé lượt)</span>
+              ) : (
+                money(t.price)
+              ),
+          },
           {
             h: "Trạng thái",
             c: (t) => (
@@ -78,9 +88,12 @@ function TicketPricingPanel() {
                   h: "Giá & bán",
                   c: (t: TicketTypeRow) => (
                     <span className="flex flex-wrap gap-1.5">
-                      <Button size="sm" variant="outline" onClick={() => setProposing(t)}>
-                        Đề xuất giá
-                      </Button>
+                      {/* Vé lượt đổi giá bằng đơn giá/km, backend từ chối đề xuất giá (409). */}
+                      {!t.singleJourney && (
+                        <Button size="sm" variant="outline" onClick={() => setProposing(t)}>
+                          Đề xuất giá
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="ghost"
@@ -154,10 +167,19 @@ function PriceProposalsSection({ products }: { products: TicketTypeRow[] }) {
 function FareSection({ canManage }: { canManage: boolean }) {
   const query = useQuery({ queryKey: ticketKeys.fares, queryFn: faresApi.list, retry: false });
   const [editing, setEditing] = useState<FareConfig | null>(null);
+  const [creating, setCreating] = useState(false);
   return (
     <Section
       title="Giá vé lượt theo km"
       description="Giá = khoảng cách × đơn giá/km, làm tròn lên theo bước làm tròn và không thấp hơn giá tối thiểu."
+      action={
+        canManage ? (
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Thêm vé lượt
+          </Button>
+        ) : undefined
+      }
     >
       <LoadState
         loading={query.isPending}
@@ -190,6 +212,7 @@ function FareSection({ canManage }: { canManage: boolean }) {
         />
       )}
       <FarePerKmDialog fare={editing} onClose={() => setEditing(null)} />
+      <SingleJourneyDialog open={creating} onClose={() => setCreating(false)} />
     </Section>
   );
 }

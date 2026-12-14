@@ -1,4 +1,5 @@
-import { DataTable, money, Section } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, Section } from "@/components/shared";
 import { VEHICLE_LABEL } from "@/stores/admin";
 import type { ParkingPrice } from "@/pages/policies/policies.types";
 

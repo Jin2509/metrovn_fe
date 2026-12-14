@@ -1,5 +1,6 @@
 import { CatalogSection } from "@/components/catalog/CatalogSection";
-import { money, StatusBadge } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { StatusBadge } from "@/components/shared";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/lib/auth";
 import { parkingLotCatalog, parkingPriceCatalog } from "@/lib/catalogs";

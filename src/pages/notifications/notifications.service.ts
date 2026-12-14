@@ -135,17 +135,38 @@ export function toDraft(a: Announcement): AnnouncementDraft {
   };
 }
 
-/** Lưu nháp (tạo mới hoặc sửa). Sửa bản bị từ chối thì backend đưa về DRAFT. */
-export function saveDraft(d: AnnouncementDraft, editingId?: string) {
-  return editingId
-    ? announcementsApi.update(Number(editingId), toBody(d))
-    : announcementsApi.create(toBody(d));
+/** Ảnh minh hoạ backend nhận: JPEG/PNG tối đa 5 MB. */
+export const ANNOUNCEMENT_IMAGE_TYPES = ["image/jpeg", "image/png"];
+export const ANNOUNCEMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+export function imageError(file: File | null) {
+  if (!file) return undefined;
+  if (!ANNOUNCEMENT_IMAGE_TYPES.includes(file.type)) return "Chỉ nhận ảnh JPEG hoặc PNG";
+  if (file.size > ANNOUNCEMENT_IMAGE_MAX_BYTES) return "Ảnh tối đa 5 MB";
+  return undefined;
 }
 
-/** Lưu rồi gửi Manager duyệt. */
-export async function submitDraft(d: AnnouncementDraft, editingId?: string) {
-  const saved = await saveDraft(d, editingId);
-  return submitAnnouncement(saved.id, saved.title);
+/**
+ * Lưu nháp (tạo mới hoặc sửa), kèm tải ảnh nếu có. Sửa bản bị từ chối thì backend đưa về DRAFT.
+ * Ảnh tải sau khi lưu: lỗi ảnh không làm mất thông báo đã lưu, trả về ở `imageFailure`.
+ */
+export async function saveDraft(d: AnnouncementDraft, editingId?: string, image?: File | null) {
+  const saved = editingId
+    ? await announcementsApi.update(Number(editingId), toBody(d))
+    : await announcementsApi.create(toBody(d));
+  let imageFailure: unknown;
+  if (image)
+    await announcementsApi.uploadImage(saved.id, image).catch((error: unknown) => {
+      imageFailure = error;
+    });
+  return { saved, imageFailure };
+}
+
+/** Lưu rồi gửi Manager duyệt. Ảnh lỗi thì dừng ở bản nháp để sửa ảnh rồi gửi lại. */
+export async function submitDraft(d: AnnouncementDraft, editingId?: string, image?: File | null) {
+  const { saved, imageFailure } = await saveDraft(d, editingId, image);
+  if (!imageFailure) await submitAnnouncement(saved.id, saved.title);
+  return { saved, imageFailure };
 }
 
 /** Gửi duyệt một thông báo đã lưu; gắn vào yêu cầu công việc Admin đang làm (nếu có). */

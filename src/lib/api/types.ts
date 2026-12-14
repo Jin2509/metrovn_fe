@@ -479,16 +479,43 @@ export type Journey = {
 };
 
 /** Dữ liệu lấy từ hệ thống giao thông bên ngoài. */
-export type BusRoute = { code: string; name: string; description: string | null };
+export type BusRoute = {
+  /** Số tuyến hiển thị, ví dụ "19". */
+  code: string;
+  name: string;
+  description: string | null;
+  /** Mã nội bộ của nhà cung cấp, dùng cho `GET /bus/routes/{routeId}`. */
+  routeId: string | null;
+};
 export type BusStop = {
+  /** Khoá ổn định giữa các lần gọi: `BUS_STOP:<stopId>`. */
+  key: string;
   stopId: string;
   name: string;
   latitude: number;
   longitude: number;
   distanceMeters: number | null;
+  /** Các tuyến nối bằng dấu phẩy ("8,19"), giữ để tương thích; dùng `routes`. */
   routeCode: string | null;
   routeName: string | null;
+  /** Danh sách tuyến đã tách. */
+  routes: string[];
   arrivalMinutes: number | null;
+};
+export type BusLatLng = { lat: number; lng: number };
+/** Một chiều (lượt đi/lượt về) của tuyến: trạm theo thứ tự và đường đi. */
+export type BusRouteVariant = {
+  variantId: string;
+  name: string;
+  outbound: boolean;
+  stops: BusStop[];
+  path: BusLatLng[];
+};
+export type BusRouteDetail = {
+  routeId: string;
+  code: string;
+  name: string;
+  variants: BusRouteVariant[];
 };
 
 // ---- Phân công nhân viên ga (/api/v1, cần STATION_MANAGE) ----
@@ -530,6 +557,8 @@ export type TicketProductResponse = {
   version: number;
   createdAt: string;
   updatedAt: string;
+  /** Vé lượt: giá tính theo km (FARE_PER_KM_<mã>), không đề xuất giá và không đổi thời lượng. */
+  singleJourney: boolean;
 };
 
 export type PublicTicketProduct = {
@@ -542,6 +571,8 @@ export type PublicTicketProduct = {
   maxPeriods: number;
   activationWindowDays: number;
   singleJourney: boolean;
+  /** Chỉ có ở vé lượt. */
+  farePerKmVnd: number | null;
 };
 
 export type TicketProductAudit = {
@@ -553,22 +584,36 @@ export type TicketProductAudit = {
   changedAt: string;
 };
 
-export type CreateTicketProductBody = {
+type TicketProductCommon = {
   /** Chữ, số, gạch dưới; 2–30 ký tự. Không đổi được sau khi tạo. */
   code: string;
   name: string;
   description?: string;
+  status?: ProductStatus;
+};
+/** Vé theo thời gian (ngày/tuần/tháng): bắt buộc thời lượng và giá, không gửi đơn giá/km. */
+export type CreateTimedTicketProductBody = TicketProductCommon & {
+  singleJourney?: false;
   durationUnit: DurationUnit;
   /** 1..12 */
   durationValue: number;
   priceVnd: number;
   maxPeriods?: number;
   activationWindowDays?: number;
-  status?: ProductStatus;
 };
+/**
+ * Vé lượt: giá = km × đơn giá/km. Backend tự đặt thời lượng, giá hiển thị (= FARE_MIN_VND)
+ * và tạo tham số FARE_PER_KM_<mã>.
+ */
+export type CreateSingleJourneyProductBody = TicketProductCommon & {
+  singleJourney: true;
+  /** 1..1.000.000 */
+  farePerKmVnd: number;
+};
+export type CreateTicketProductBody = CreateTimedTicketProductBody | CreateSingleJourneyProductBody;
 /** `version` bắt buộc; field khác bỏ trống: giữ nguyên. Trạng thái đổi qua activate/deactivate. */
 export type UpdateTicketProductBody = { version: number } & Partial<
-  Omit<CreateTicketProductBody, "code" | "status">
+  Omit<CreateTimedTicketProductBody, "code" | "status" | "singleJourney">
 >;
 
 export type TicketPriceStatus = "PENDING_APPROVAL" | "APPROVED" | "APPLIED" | "REJECTED";
@@ -614,18 +659,20 @@ export type TicketStationRef = { id: number; code: string; name: string };
 
 export type PaymentOrderStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELLED";
 
-/** Hướng dẫn chuyển khoản SePay cho đơn đang chờ thanh toán. */
+/**
+ * Mã QR thanh toán SePay của đơn. Backend không còn trả ngân hàng/số tài khoản/tên người nhận:
+ * `qrContent` (chuỗi VietQR) và `qrImageUrl` (ảnh chỉ có mã QR) chỉ có khi đơn còn PENDING.
+ */
 export type PaymentInstruction = {
   orderCode: string;
   amountVnd: number;
   status: PaymentOrderStatus;
   expiresAt: string;
-  bank: string;
-  accountNumber: string;
-  accountHolder: string;
-  transferContent: string;
-  qrImageUrl: string;
+  qrContent: string | null;
+  qrImageUrl: string | null;
   paidAt: string | null;
+  purpose: PaymentPurpose;
+  referenceId: string;
 };
 
 export type TicketResponse = {
@@ -659,6 +706,8 @@ export type TicketResponse = {
   originStation: TicketStationRef | null;
   destinationStation: TicketStationRef | null;
   distanceKm: number | null;
+  /** Đơn giá/km lúc mua (chỉ vé lượt). */
+  farePerKmVnd: number | null;
 };
 
 export type AdminTicketQuery = PageQuery & {
@@ -1009,6 +1058,7 @@ export type SystemParamKey =
   | "CPOINT_PER_CHECKIN"
   | "CPOINT_MAX_CHECKINS_PER_DAY"
   | "CPOINT_MAX_DISCOUNT_VND"
+  | "CPOINT_MIN_DISCOUNT_VND"
   | "PAYMENT_QR_TTL_MINUTES"
   | "PARKING_OVERTIME_FEE_PER_HOUR"
   | "FARE_ROUNDING_VND"

@@ -2,6 +2,7 @@ import { apiRequest } from "./client";
 import { V1, seg } from "./path";
 import type {
   BusRoute,
+  BusRouteDetail,
   BusStop,
   Journey,
   NetworkResponse,
@@ -23,6 +24,8 @@ export const mapApi = {
 // Xe buýt lấy từ hệ thống bên ngoài. `radiusKm` 0.1..5 (mặc định 1), `limit` 1..50 (mặc định 10).
 export const busApi = {
   routes: () => apiRequest<BusRoute[]>(`${V1}/bus/routes`),
+  /** Trạm và đường đi từng chiều của tuyến; `routeId` lấy từ `BusRoute.routeId`. */
+  route: (routeId: string) => apiRequest<BusRouteDetail>(`${V1}/bus/routes/${seg(routeId)}`),
   nearby: (lat: number, lng: number, radiusKm?: number, limit?: number) =>
     apiRequest<BusStop[]>(`${V1}/bus/stops/nearby`, { query: { lat, lng, radiusKm, limit } }),
   forStation: (stationId: number, radiusKm?: number, limit?: number) =>

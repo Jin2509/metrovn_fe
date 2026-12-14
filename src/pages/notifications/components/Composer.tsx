@@ -1,6 +1,7 @@
 import { FieldError as FieldErrorText } from "@/components/form-field";
 import { fieldErrorProps, useFocusFirstInvalid } from "@/components/form-field.utils";
 import { Send } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { Section } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +53,11 @@ export function Composer({ onDone }: { onDone: () => void }) {
         .filter((s) => !!s)
     : stations;
   const { ref, focusFirstInvalid } = useFocusFirstInvalid<HTMLDivElement>();
+  // Ô chọn file không điều khiển được giá trị: xoá tay khi form đặt lại ảnh về rỗng.
+  const imageInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!c.image && imageInput.current) imageInput.current.value = "";
+  }, [c.image]);
   const a11y = (id: string, msg?: string) => fieldErrorProps(id, showErrors ? msg : undefined);
   const needsLine = d.scope === "LINE";
   const showLine = d.scope === "LINE" || d.scope === "STATION";
@@ -94,6 +100,22 @@ export function Composer({ onDone }: { onDone: () => void }) {
               {...a11y("an-content", errors.content)}
             />
             <FieldError id="an-content" msg={errors.content} show={showErrors} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="an-image">Ảnh minh hoạ (không bắt buộc)</Label>
+            <Input
+              id="an-image"
+              ref={imageInput}
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(e) => c.setImage(e.target.files?.[0] ?? null)}
+              {...a11y("an-image", errors.image)}
+            />
+            <p className="text-xs text-muted-foreground">
+              JPEG hoặc PNG, tối đa 5 MB. Hiện trong ứng dụng sau khi thông báo được duyệt
+              {c.editingId ? "; chọn ảnh mới sẽ thay ảnh cũ" : ""}.
+            </p>
+            <FieldError id="an-image" msg={errors.image} show={showErrors || !!c.image} />
           </div>
 
           <fieldset className="space-y-2">

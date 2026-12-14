@@ -1,4 +1,5 @@
-import { DataTable, money, StatusBadge } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, StatusBadge } from "@/components/shared";
 import type { PaymentView } from "@/lib/api";
 import { fmtInstant } from "@/lib/query-sync";
 import {

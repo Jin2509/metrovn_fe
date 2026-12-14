@@ -40,6 +40,17 @@ export const announcementsApi = {
       method: "POST",
       body: { reason },
     }),
+  /**
+   * Ảnh minh hoạ (JPEG/PNG ≤ 5 MB, cần ANNOUNCEMENT_MANAGE), ghi đè ảnh cũ. 503 khi backend chưa cấu
+   * hình kho ảnh. Đọc ảnh (`image`) công khai nhưng chỉ có với thông báo đã duyệt, chưa có thì 404.
+   */
+  uploadImage: (id: number, image: File) => {
+    const form = new FormData();
+    form.append("image", image);
+    return apiRequest(announcement(id, "image"), { method: "POST", body: form });
+  },
+  image: (id: number) =>
+    apiRequest<Blob>(announcement(id, "image"), { auth: false, responseType: "blob" }),
 };
 
 // Chiến dịch thông báo (push/email/trong app). Xem cần NOTIFICATION_MANAGE hoặc REPORT_VIEW,

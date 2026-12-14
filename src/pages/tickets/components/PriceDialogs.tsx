@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { FieldError } from "@/components/form-field";
 import { fieldErrorProps, useFocusFirstInvalid } from "@/components/form-field.utils";
-import { money } from "@/components/shared";
+import { money } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

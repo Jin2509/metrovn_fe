@@ -397,8 +397,6 @@ export function ReasonDialog({
   );
 }
 
-export const money = (n: number) => new Intl.NumberFormat("vi-VN").format(n) + " VND";
-
 /** Thông báo đang tải / lỗi tải dùng chung cho các bảng lấy dữ liệu từ API. */
 export function LoadState({
   loading,

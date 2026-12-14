@@ -7,6 +7,7 @@ import {
   ANNOUNCEMENTS_KEY,
   draftPrefillStore,
   emptyDraft,
+  imageError,
   saveDraft,
   submitDraft,
   validateDraft,
@@ -19,6 +20,8 @@ export function useComposer(onDone: () => void) {
   const [editingId, setEditingId] = useState<string | undefined>();
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
+  /** Ảnh minh hoạ chọn mới; tải lên sau khi lưu thông báo. */
+  const [image, setImage] = useState<File | null>(null);
 
   // Mở từ Bản đồ / Ga / lịch sử (sửa bản nháp): lấy dữ liệu đã chuẩn bị rồi xóa để không lặp lại.
   const prefill = draftPrefillStore.use();
@@ -26,11 +29,13 @@ export function useComposer(onDone: () => void) {
     if (!prefill) return;
     setDraft({ ...emptyDraft(), ...prefill.draft });
     setEditingId(prefill.editingId);
+    setImage(null);
     setSubmitted(false);
     draftPrefillStore.set(() => null);
   }, [prefill]);
 
-  const errors = validateDraft(draft);
+  const imageMsg = imageError(image);
+  const errors = { ...validateDraft(draft), ...(imageMsg ? { image: imageMsg } : {}) };
 
   const update = (patch: Partial<AnnouncementDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const setScope = (scope: AnnouncementScope) =>
@@ -45,6 +50,7 @@ export function useComposer(onDone: () => void) {
   const reset = () => {
     setDraft(emptyDraft());
     setEditingId(undefined);
+    setImage(null);
     setSubmitted(false);
   };
 
@@ -54,10 +60,17 @@ export function useComposer(onDone: () => void) {
     if (sending || Object.keys(errors).length) return false;
     setSending(true);
     try {
-      if (submit) await submitDraft(draft, editingId);
-      else await saveDraft(draft, editingId);
-      toast.success(submit ? "Đã gửi Manager duyệt" : "Đã lưu nháp");
+      const { saved, imageFailure } = submit
+        ? await submitDraft(draft, editingId, image)
+        : await saveDraft(draft, editingId, image);
       await queryClient.invalidateQueries({ queryKey: ANNOUNCEMENTS_KEY });
+      if (imageFailure) {
+        // Thông báo đã lưu thành nháp: giữ form ở chế độ sửa để chọn lại ảnh, không tạo bản trùng.
+        setEditingId(String(saved.id));
+        toast.error(`Đã lưu nháp nhưng chưa tải được ảnh: ${apiErrorMessage(imageFailure)}`);
+        return true;
+      }
+      toast.success(submit ? "Đã gửi Manager duyệt" : "Đã lưu nháp");
       reset();
       onDone();
     } catch (error) {
@@ -73,6 +86,8 @@ export function useComposer(onDone: () => void) {
     editingId,
     update,
     setScope,
+    image,
+    setImage,
     errors,
     showErrors: submitted,
     submit: () => run(true),

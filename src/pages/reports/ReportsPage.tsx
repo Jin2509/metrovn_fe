@@ -1,14 +1,18 @@
-import { FileSpreadsheet, FileText } from "lucide-react";
-import { lazy, type ReactNode } from "react";
+import { Download } from "lucide-react";
+import { lazy, useState, type ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
 import { ChartBoundary } from "@/components/chart-boundary";
-import { DataTable, LoadState, money, Section, StatCard } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, LoadState, Section, StatCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Report, ReportFormat } from "@/lib/api";
+import type { Report } from "@/lib/api";
+import { ExportDialog } from "@/pages/reports/components/ExportDialog";
+import type { ExportInit } from "@/pages/reports/hooks/useReportExport";
 import { useReports } from "@/pages/reports/hooks/useReports";
+import type { ReportKind } from "@/pages/reports/report-export";
 import { shortMoney, withShare } from "@/pages/reports/reports.service";
 
 const ReportBarChart = lazy(() =>
@@ -39,38 +43,12 @@ function GroupTabs<G extends string>({
   );
 }
 
-function ExportButtons({
-  kind,
-  exporting,
-  disabled,
-  onExport,
-}: {
-  kind: "revenue" | "traffic";
-  exporting: string;
-  disabled: boolean;
-  onExport: (kind: "revenue" | "traffic", format: ReportFormat) => void;
-}) {
+function ExportButton({ onClick }: { onClick: () => void }) {
   return (
-    <div className="flex gap-2">
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled || !!exporting}
-        onClick={() => onExport(kind, "xlsx")}
-      >
-        <FileSpreadsheet className="h-4 w-4" aria-hidden />
-        {exporting === `${kind}-xlsx` ? "Đang xuất…" : "Excel"}
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={disabled || !!exporting}
-        onClick={() => onExport(kind, "pdf")}
-      >
-        <FileText className="h-4 w-4" aria-hidden />
-        {exporting === `${kind}-pdf` ? "Đang xuất…" : "PDF"}
-      </Button>
-    </div>
+    <Button size="sm" variant="outline" onClick={onClick}>
+      <Download className="h-4 w-4" aria-hidden />
+      Xuất
+    </Button>
   );
 }
 
@@ -145,12 +123,35 @@ function ReportBody({
 export function ReportsPage() {
   const r = useReports();
   const revenue = r.trendReport.data;
+  const [exportInit, setExportInit] = useState<ExportInit | null>(null);
+  const kinds: ReportKind[] = [
+    ...(r.canRevenue ? (["revenue"] as const) : []),
+    ...(r.canTraffic ? (["traffic"] as const) : []),
+  ];
+  const canOpenExport = r.canExport && kinds.length > 0 && !r.invalid;
 
   return (
     <AppShell title="Thống kê & báo cáo">
       <Section
         title="Kỳ báo cáo"
         description="Mỗi lần xem hoặc xuất báo cáo được ghi vào nhật ký thao tác."
+        action={
+          canOpenExport && (
+            <Button
+              size="sm"
+              onClick={() =>
+                setExportInit(
+                  kinds[0] === "revenue"
+                    ? { kind: "revenue", group: r.trend }
+                    : { kind: "traffic", group: r.traffic },
+                )
+              }
+            >
+              <Download className="h-4 w-4" aria-hidden />
+              Xuất báo cáo
+            </Button>
+          )
+        }
       >
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
@@ -223,12 +224,9 @@ export function ReportsPage() {
                     ["MONTH", "Tháng"],
                   ]}
                 />
-                {r.canExport && (
-                  <ExportButtons
-                    kind="revenue"
-                    exporting={r.exporting}
-                    disabled={r.invalid}
-                    onExport={(k, f) => void r.exportReport(k, f)}
+                {canOpenExport && (
+                  <ExportButton
+                    onClick={() => setExportInit({ kind: "revenue", group: r.trend })}
                   />
                 )}
               </div>
@@ -251,15 +249,22 @@ export function ReportsPage() {
           <Section
             title="Cơ cấu doanh thu"
             action={
-              <GroupTabs
-                label="Phân tích doanh thu theo"
-                value={r.breakdown}
-                onChange={r.setBreakdown}
-                options={[
-                  ["SERVICE", "Dịch vụ"],
-                  ["PRODUCT", "Loại vé"],
-                ]}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <GroupTabs
+                  label="Phân tích doanh thu theo"
+                  value={r.breakdown}
+                  onChange={r.setBreakdown}
+                  options={[
+                    ["SERVICE", "Dịch vụ"],
+                    ["PRODUCT", "Loại vé"],
+                  ]}
+                />
+                {canOpenExport && (
+                  <ExportButton
+                    onClick={() => setExportInit({ kind: "revenue", group: r.breakdown })}
+                  />
+                )}
+              </div>
             }
           >
             <ReportBody state={r.breakdownReport}>
@@ -291,12 +296,9 @@ export function ReportsPage() {
                   ["HOUR", "Giờ"],
                 ]}
               />
-              {r.canExport && (
-                <ExportButtons
-                  kind="traffic"
-                  exporting={r.exporting}
-                  disabled={r.invalid}
-                  onExport={(k, f) => void r.exportReport(k, f)}
+              {canOpenExport && (
+                <ExportButton
+                  onClick={() => setExportInit({ kind: "traffic", group: r.traffic })}
                 />
               )}
             </div>
@@ -326,6 +328,13 @@ export function ReportsPage() {
           </ReportBody>
         </Section>
       )}
+      <ExportDialog
+        init={exportInit}
+        from={r.from}
+        to={r.to}
+        kinds={kinds}
+        onClose={() => setExportInit(null)}
+      />
     </AppShell>
   );
 }

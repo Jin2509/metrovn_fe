@@ -30,8 +30,9 @@ export function toPeriods(report: Report, closed: string[], now = new Date()): P
 }
 
 export function closeAccountingPeriod(month: string | null) {
-  if (!month) return;
-  closedMonthsStore.set((months) => (months.includes(month) ? months : [...months, month]));
+  // Kỳ đã chốt thì bỏ qua, không ghi nhật ký lần nữa.
+  if (!month || closedMonthsStore.get().includes(month)) return;
+  closedMonthsStore.set((months) => [...months, month]);
   periodsStore.set((periods) =>
     periods.map((period) => (period.month === month ? { ...period, closed: true } : period)),
   );

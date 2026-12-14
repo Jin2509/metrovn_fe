@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/app-shell";
-import { DataTable, LoadState, money, Section, ServerPager } from "@/components/shared";
+import { money } from "@/lib/utils";
+import { DataTable, LoadState, Section, ServerPager } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { fmtInstant } from "@/lib/query-sync";
 import { ReconciliationSection } from "@/pages/transactions/components/ReconciliationSection";
