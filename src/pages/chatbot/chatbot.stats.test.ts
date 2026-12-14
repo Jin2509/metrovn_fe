@@ -68,12 +68,13 @@ describe("dữ liệu mẫu", () => {
   const messages = messagesStore.get();
 
   it("lọc 7 ngày ít hơn 30 ngày; lọc kênh chỉ còn kênh đó", () => {
-    const week = filterLog(sessions, messages, { days: 7, channel: "ALL" });
-    const month = filterLog(sessions, messages, { days: 30, channel: "ALL" });
+    const today = "2026-10-27";
+    const week = filterLog(sessions, messages, { days: 7, channel: "ALL" }, today);
+    const month = filterLog(sessions, messages, { days: 30, channel: "ALL" }, today);
     expect(week.sessions.length).toBeLessThan(month.sessions.length);
     expect(week.sessions.every((s) => s.startedAt >= "2026-10-21")).toBe(true);
     expect(
-      filterLog(sessions, messages, { days: 30, channel: "WEB" }).sessions.every(
+      filterLog(sessions, messages, { days: 30, channel: "WEB" }, today).sessions.every(
         (s) => s.channel === "WEB",
       ),
     ).toBe(true);
