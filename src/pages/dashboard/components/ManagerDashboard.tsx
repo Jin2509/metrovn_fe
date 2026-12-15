@@ -10,13 +10,13 @@ import { fmtInstant } from "@/lib/query-sync";
 import { approvalLabel, approvalsStore, type Approval } from "@/stores/admin";
 import { announcementsStore } from "@/stores/announcements";
 import { incidentsStore } from "@/stores/incidents";
-import { workRequestsStore } from "@/stores/requests";
 import {
   applyApprovalDecision,
   sourceKey,
   useApprovalsData,
 } from "@/pages/approvals/approvals.service";
 import { useTodayReports } from "@/pages/dashboard/dashboard.data";
+import { useWorkRequestsData } from "@/pages/approvals/hooks/useWorkRequests";
 import {
   IncidentQuickList,
   KpiStrip,
@@ -140,11 +140,11 @@ export function ManagerDashboard() {
     hasPermission("ANNOUNCEMENT_MANAGE") || hasPermission("ANNOUNCEMENT_APPROVE"),
   );
   const report = useTodayReports();
+  const { requests } = useWorkRequestsData();
   const pending = approvalsStore.use().filter((a) => a.status === "PENDING");
   const incidents = incidentsStore.use().filter(isOpen);
   const students = studentStats(studentVerificationsStore.use());
   const notices = announcementsStore.use().filter((a) => phaseOf(a) === "ACTIVE");
-  const requests = workRequestsStore.use();
   const needsInfo = requests.filter((r) => r.status === "NEEDS_INFO").length;
   const toConfirm = requests.filter((r) => r.status === "RESOLVED").length;
 

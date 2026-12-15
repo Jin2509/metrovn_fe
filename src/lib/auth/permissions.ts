@@ -85,7 +85,7 @@ export const ACTION_ACCESS = {
   "incidents.manage": OVERSIGHT,
   /** Quyết định hồ sơ sinh viên máy không tự xử lý được, như các phê duyệt khác của Manager. */
   "student.review": MANAGER,
-  /** Chỉnh quy tắc tự động xác nhận sinh viên (backend áp dụng ngay, quyền STUDENT_POLICY_MANAGE). Admin không có quyền xem hay duyệt hồ sơ. */
+  /** Đề xuất chỉnh quy tắc xác nhận sinh viên; Manager duyệt qua hộp yêu cầu. */
   "student.configure": ADMIN,
   /** Đề xuất thay đổi tham số hệ thống. */
   "params.edit": ADMIN,

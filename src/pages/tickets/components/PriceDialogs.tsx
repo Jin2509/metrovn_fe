@@ -18,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import { apiErrorMessage, faresApi, ticketPricesApi, type FareConfig } from "@/lib/api";
 import { ticketKeys } from "@/lib/catalogs";
 import type { TicketTypeRow } from "@/stores/admin";
-import { linkToActiveWork } from "@/pages/approvals/work-requests.service";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Giá trị cho `<input type="datetime-local">` theo giờ máy. */
@@ -67,11 +66,10 @@ function PriceProposalForm({ product, onClose }: { product: TicketTypeRow; onClo
     if (Object.keys(next).length) return focusFirstInvalid();
     setPending(true);
     try {
-      const created = await ticketPricesApi.submit(Number(product.id), {
+      await ticketPricesApi.submit(Number(product.id), {
         priceVnd: value,
         effectiveFrom: at.toISOString(),
       });
-      linkToActiveWork(`TICKET_PRICE:${created.id}`, `Giá vé ${product.name}`);
       toast.success(`Đã gửi Manager duyệt giá mới cho ${product.name}`);
       await queryClient.invalidateQueries({ queryKey: ticketKeys.prices });
       onClose();

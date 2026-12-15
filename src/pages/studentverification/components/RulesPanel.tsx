@@ -90,7 +90,7 @@ function PolicyForm({ policy, canEdit }: { policy: StudentPolicy; canEdit: boole
     try {
       const { version, ...rest } = draft;
       await studentPolicyApi.update({ version, ...rest });
-      toast.success("Đã lưu chính sách. Hồ sơ gửi sau sẽ áp dụng giá trị mới.");
+      toast.success("Đã gửi đề xuất chính sách. Thay đổi chỉ có hiệu lực sau khi Manager duyệt.");
       await queryClient.invalidateQueries({ queryKey: STUDENT_POLICY_KEY });
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {

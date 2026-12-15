@@ -1,8 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ReasonDialog, StatusBadge } from "@/components/shared";
+import { ReasonDialog } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -11,13 +12,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useUserNames } from "@/hooks/use-user-names";
+import { apiErrorMessage, workRequestsApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { navGroups } from "@/components/layout/nav.config";
-import type { Approval } from "@/stores/admin";
-import { activeWorkRequestStore, type WorkRequest } from "@/stores/requests";
-import { NoteDialog } from "@/pages/approvals/components/NoteDialog";
-import { AttachmentList } from "@/pages/approvals/components/RequestAttachments";
-import { RequestThread } from "@/pages/approvals/components/RequestThread";
+import type { WorkRequest } from "@/stores/requests";
+import { WORK_REQUESTS_KEY } from "@/pages/approvals/hooks/useWorkRequests";
 import {
   WorkPriorityBadge,
   WorkStatusBadge,
@@ -26,62 +26,49 @@ import {
   WORK_CATEGORY_LABELS,
   WORK_CATEGORY_ROUTE,
 } from "@/pages/approvals/work-requests.constants";
-import {
-  askForInfo,
-  beginWorkOnScreen,
-  confirmWork,
-  declineWork,
-  isOverdue,
-  linkedChanges,
-  reopenWork,
-  resolveWork,
-  startWork,
-  stopActiveWork,
-} from "@/pages/approvals/work-requests.service";
+import { isOverdue } from "@/pages/approvals/work-requests.service";
 
-type Pending = "ask" | "resolve" | "decline" | "reopen" | null;
+type PendingAction = "ask" | "respond" | "resolve" | "decline" | "reopen" | null;
 
 const screenLabel = (to: string) =>
   navGroups.flatMap((group) => group.items).find((item) => item.to === to)?.label ?? to;
 
-function report(error: string | null, success: string) {
-  if (error) {
-    toast.error(error);
-    return error;
-  }
-  toast.success(success);
-  return null;
-}
-
 export function WorkRequestDetailSheet({
   request,
-  approvals,
   onClose,
-  onOpenApproval,
 }: {
   request: WorkRequest | null;
-  approvals: Approval[];
   onClose: () => void;
-  /** Mở đề xuất gắn kèm (ở tab đề xuất của vai trò hiện tại). */
-  onOpenApproval: (approval: Approval) => void;
 }) {
   const { can } = useAuth();
   const navigate = useNavigate();
-  const active = activeWorkRequestStore.use();
-  const [pending, setPending] = useState<Pending>(null);
+  const queryClient = useQueryClient();
+  const nameOf = useUserNames();
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [busy, setBusy] = useState(false);
   const handler = can("workRequest.handle");
   const requester = can("workRequest.create");
-
   const id = request?.id ?? "";
   const status = request?.status;
-  const changes = request ? linkedChanges(request.id, approvals) : [];
   const screen = request && WORK_CATEGORY_ROUTE[request.category];
 
+  const run = async (label: string, action: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await action();
+      await queryClient.invalidateQueries({ queryKey: WORK_REQUESTS_KEY });
+      toast.success(label);
+      setPendingAction(null);
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const goToScreen = () => {
-    if (!screen) return;
-    const error = beginWorkOnScreen(id);
-    if (error) return toast.error(error);
-    navigate({ to: screen.to, search: screen.tab ? { tab: screen.tab } : {} } as never);
+    if (screen) navigate({ to: screen.to, search: screen.tab ? { tab: screen.tab } : {} } as never);
   };
 
   return (
@@ -93,8 +80,8 @@ export function WorkRequestDetailSheet({
               <SheetHeader>
                 <SheetTitle>{request.title}</SheetTitle>
                 <SheetDescription>
-                  {request.id} · {WORK_CATEGORY_LABELS[request.category]} · {request.by} gửi lúc{" "}
-                  {request.at}
+                  {request.id} · {WORK_CATEGORY_LABELS[request.category]} ·{" "}
+                  {nameOf(request.createdBy)} gửi lúc {request.createdAt}
                 </SheetDescription>
               </SheetHeader>
               <div className="space-y-5 py-4 text-sm">
@@ -110,15 +97,26 @@ export function WorkRequestDetailSheet({
                     </span>
                   )}
                   {request.handledBy && (
-                    <span className="text-muted-foreground">· Xử lý: {request.handledBy}</span>
+                    <span className="text-muted-foreground">
+                      · Xử lý: {nameOf(request.handledBy)}
+                    </span>
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <p className="whitespace-pre-wrap">{request.description}</p>
-                  <AttachmentList attachments={request.attachments} />
-                </div>
+                <p className="whitespace-pre-wrap">{request.description}</p>
 
+                {request.infoRequest && (
+                  <p className="rounded-lg border border-accent/40 bg-accent/10 p-3">
+                    <span className="font-medium">Cần bổ sung: </span>
+                    {request.infoRequest}
+                  </p>
+                )}
+                {request.managerResponse && (
+                  <p className="rounded-lg border bg-muted/40 p-3">
+                    <span className="font-medium">Manager phản hồi: </span>
+                    {request.managerResponse}
+                  </p>
+                )}
                 {request.resolution && (
                   <p className="rounded-lg border bg-muted/40 p-3">
                     <span className="font-medium">
@@ -127,63 +125,44 @@ export function WorkRequestDetailSheet({
                     {request.resolution}
                   </p>
                 )}
-
-                {changes.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="font-semibold">Đề xuất thay đổi gắn kèm</p>
-                    <ul className="divide-y rounded-lg border">
-                      {changes.map((approval) => (
-                        <li key={approval.id}>
-                          <button
-                            type="button"
-                            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted/50"
-                            onClick={() => onOpenApproval(approval)}
-                          >
-                            <span className="min-w-0">
-                              <span className="block truncate font-medium">{approval.title}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {approval.by} · {approval.at}
-                              </span>
-                            </span>
-                            <StatusBadge s={approval.status} />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                {request.reopenReason && (
+                  <p className="rounded-lg border bg-muted/40 p-3">
+                    <span className="font-medium">Lý do mở lại: </span>
+                    {request.reopenReason}
+                  </p>
                 )}
 
                 {handler && status === "IN_PROGRESS" && screen && (
-                  <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
-                    <p>
-                      Việc này cần sửa dữ liệu ở <b>{screenLabel(screen.to)}</b>. Đề xuất bạn gửi
-                      duyệt khi đang xử lý sẽ tự gắn vào yêu cầu, Manager duyệt xong thì yêu cầu tự
-                      hoàn tất.
+                  <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                    <p className="mb-2">
+                      Màn hình liên quan: <b>{screenLabel(screen.to)}</b>
                     </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" onClick={goToScreen}>
-                        <ExternalLink className="h-4 w-4" />
-                        Mở {screenLabel(screen.to)}
-                      </Button>
-                      {active === id && (
-                        <Button size="sm" variant="outline" onClick={stopActiveWork}>
-                          Ngừng gắn đề xuất
-                        </Button>
-                      )}
-                    </div>
+                    <Button size="sm" onClick={goToScreen}>
+                      <ExternalLink className="h-4 w-4" />
+                      Mở {screenLabel(screen.to)}
+                    </Button>
                   </div>
                 )}
 
                 <div className="flex flex-wrap gap-2">
                   {handler && status === "OPEN" && (
-                    <Button onClick={() => report(startWork(id), "Đã nhận xử lý")}>
+                    <Button
+                      disabled={busy}
+                      onClick={() => void run("Đã nhận xử lý", () => workRequestsApi.start(id))}
+                    >
                       Nhận xử lý
                     </Button>
                   )}
                   {handler && status === "IN_PROGRESS" && (
                     <>
-                      <Button onClick={() => setPending("resolve")}>Báo hoàn thành</Button>
-                      <Button variant="outline" onClick={() => setPending("ask")}>
+                      <Button disabled={busy} onClick={() => setPendingAction("resolve")}>
+                        Báo hoàn thành
+                      </Button>
+                      <Button
+                        disabled={busy}
+                        variant="outline"
+                        onClick={() => setPendingAction("ask")}
+                      >
                         Cần Manager bổ sung
                       </Button>
                     </>
@@ -191,90 +170,97 @@ export function WorkRequestDetailSheet({
                   {handler &&
                     (status === "OPEN" || status === "IN_PROGRESS" || status === "NEEDS_INFO") && (
                       <Button
+                        disabled={busy}
                         variant="ghost"
                         className="text-destructive"
-                        onClick={() => setPending("decline")}
+                        onClick={() => setPendingAction("decline")}
                       >
                         Không thực hiện
                       </Button>
                     )}
+                  {requester && status === "NEEDS_INFO" && (
+                    <Button disabled={busy} onClick={() => setPendingAction("respond")}>
+                      Bổ sung thông tin
+                    </Button>
+                  )}
                   {requester && status === "RESOLVED" && (
                     <>
-                      <Button onClick={() => report(confirmWork(id), "Đã xác nhận hoàn thành")}>
+                      <Button
+                        disabled={busy}
+                        onClick={() =>
+                          void run("Đã xác nhận hoàn thành", () => workRequestsApi.confirm(id))
+                        }
+                      >
                         Xác nhận hoàn thành
                       </Button>
-                      <Button variant="outline" onClick={() => setPending("reopen")}>
+                      <Button
+                        disabled={busy}
+                        variant="outline"
+                        onClick={() => setPendingAction("reopen")}
+                      >
                         Chưa đạt, mở lại
                       </Button>
                     </>
                   )}
                   {requester && status === "DECLINED" && (
-                    <Button variant="outline" onClick={() => setPending("reopen")}>
+                    <Button
+                      disabled={busy}
+                      variant="outline"
+                      onClick={() => setPendingAction("reopen")}
+                    >
                       Mở lại yêu cầu
                     </Button>
                   )}
                 </div>
-                {requester && status === "NEEDS_INFO" && (
-                  <p className="rounded-lg border border-accent/40 bg-accent/10 p-3">
-                    Admin đang chờ bạn bổ sung thông tin. Trả lời ở phần trao đổi bên dưới, yêu cầu
-                    sẽ tự chuyển lại cho Admin.
-                  </p>
-                )}
-
-                <RequestThread
-                  requestId={id}
-                  canPost={status !== "DONE"}
-                  placeholder={
-                    requester
-                      ? "Bổ sung thông tin, gửi thêm tệp cho Admin…"
-                      : "Hỏi hoặc cập nhật cho Manager…"
-                  }
-                />
               </div>
             </>
           )}
         </SheetContent>
       </Sheet>
 
-      <NoteDialog
-        open={pending === "ask"}
+      <ReasonDialog
+        open={pendingAction === "ask"}
         title="Cần Manager bổ sung"
-        description="Yêu cầu chuyển sang chờ Manager. Khi Manager trả lời, yêu cầu tự quay lại cho bạn."
-        placeholder="Cần thêm thông tin gì?"
-        confirmLabel="Gửi câu hỏi"
-        withAttachments
-        onClose={() => setPending(null)}
-        onConfirm={(note, files) =>
-          report(askForInfo(id, note, files), "Đã gửi câu hỏi cho Manager")
+        fieldLabel="Thông tin cần bổ sung"
+        confirmLabel="Gửi yêu cầu"
+        onClose={() => setPendingAction(null)}
+        onConfirm={(text) =>
+          void run("Đã gửi yêu cầu bổ sung", () => workRequestsApi.askForInfo(id, text))
         }
       />
-      <NoteDialog
-        open={pending === "resolve"}
-        title="Báo hoàn thành"
-        description="Dùng cho việc không cần đề xuất thay đổi dữ liệu. Manager sẽ xác nhận hoặc mở lại."
-        placeholder="Đã làm gì, kết quả ra sao…"
-        confirmLabel="Báo hoàn thành"
-        withAttachments
-        onClose={() => setPending(null)}
-        onConfirm={(note, files) => report(resolveWork(id, note, files), "Đã báo hoàn thành")}
+      <ReasonDialog
+        open={pendingAction === "respond"}
+        title="Bổ sung thông tin"
+        fieldLabel="Thông tin bổ sung"
+        confirmLabel="Gửi bổ sung"
+        onClose={() => setPendingAction(null)}
+        onConfirm={(text) =>
+          void run("Đã bổ sung thông tin", () => workRequestsApi.respond(id, text))
+        }
       />
       <ReasonDialog
-        open={pending === "decline"}
+        open={pendingAction === "resolve"}
+        title="Báo hoàn thành"
+        fieldLabel="Kết quả xử lý"
+        confirmLabel="Báo hoàn thành"
+        onClose={() => setPendingAction(null)}
+        onConfirm={(text) => void run("Đã báo hoàn thành", () => workRequestsApi.resolve(id, text))}
+      />
+      <ReasonDialog
+        open={pendingAction === "decline"}
         title="Không thực hiện yêu cầu"
         confirmLabel="Xác nhận"
-        onClose={() => setPending(null)}
-        onConfirm={(reason) => {
-          if (!report(declineWork(id, reason), "Đã cập nhật yêu cầu")) setPending(null);
-        }}
+        onClose={() => setPendingAction(null)}
+        onConfirm={(text) =>
+          void run("Đã từ chối yêu cầu", () => workRequestsApi.decline(id, text))
+        }
       />
       <ReasonDialog
-        open={pending === "reopen"}
+        open={pendingAction === "reopen"}
         title="Mở lại yêu cầu"
         confirmLabel="Mở lại"
-        onClose={() => setPending(null)}
-        onConfirm={(reason) => {
-          if (!report(reopenWork(id, reason), "Đã mở lại yêu cầu")) setPending(null);
-        }}
+        onClose={() => setPendingAction(null)}
+        onConfirm={(text) => void run("Đã mở lại yêu cầu", () => workRequestsApi.reopen(id, text))}
       />
     </>
   );

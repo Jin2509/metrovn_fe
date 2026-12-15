@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ActiveWorkBanner } from "@/components/layout/ActiveWorkBanner";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { useNetworkSync } from "@/pages/stations/hooks/useNetwork";
@@ -38,7 +37,6 @@ export function AppShell({
           tabIndex={-1}
           className="mx-auto w-full max-w-[1600px] flex-1 space-y-6 p-4 outline-none md:p-6 lg:p-8"
         >
-          <ActiveWorkBanner />
           {children}
         </main>
       </div>

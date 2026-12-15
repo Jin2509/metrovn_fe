@@ -12,7 +12,6 @@ import {
   type AnnouncementPhase,
 } from "@/pages/notifications/notifications.constants";
 import type { AnnouncementDraft, DraftErrors } from "@/pages/notifications/notifications.types";
-import { linkToActiveWork } from "@/pages/approvals/work-requests.service";
 
 // UC13-04 "Gửi thông báo vận hành": Admin soạn, gửi Manager duyệt; duyệt xong backend tự gửi.
 
@@ -169,11 +168,9 @@ export async function submitDraft(d: AnnouncementDraft, editingId?: string, imag
   return { saved, imageFailure };
 }
 
-/** Gửi duyệt một thông báo đã lưu; gắn vào yêu cầu công việc Admin đang làm (nếu có). */
+/** Gửi duyệt một thông báo đã lưu. */
 export async function submitAnnouncement(id: number, title: string) {
-  const submitted = await announcementsApi.submit(id);
-  linkToActiveWork(`ANNOUNCEMENT:${id}`, `Thông báo: ${title}`);
-  return submitted;
+  return announcementsApi.submit(id);
 }
 
 /** Thông báo đã duyệt đang hiệu lực mà hành khách thấy (dùng cho bản đồ và trang ga). */

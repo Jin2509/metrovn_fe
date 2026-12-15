@@ -55,6 +55,62 @@ export type Page<T> = {
   page: { size: number; number: number; totalElements: number; totalPages: number };
 };
 
+export type ChangeRequestType = "STUDENT_POLICY" | "SYSTEM_PARAM";
+export type ChangeRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type ChangeRequestResponse = {
+  id: string;
+  type: ChangeRequestType;
+  targetKey: string;
+  summary: string;
+  status: ChangeRequestStatus;
+  proposedBy: string | null;
+  proposedAt: string;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+};
+
+export type WorkRequestCategory =
+  | "TICKET_TYPE"
+  | "PARKING_LOT"
+  | "PARKING_PRICE"
+  | "GREEN_POLICY"
+  | "OPERATION"
+  | "TRAIN"
+  | "ACCOUNT"
+  | "ASSIGNMENT"
+  | "STATION"
+  | "LINE"
+  | "SCHOOL"
+  | "SYSTEM_PARAM"
+  | "ANNOUNCEMENT"
+  | "OTHER";
+export type WorkRequestPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+export type WorkRequestStatus =
+  "OPEN" | "IN_PROGRESS" | "NEEDS_INFO" | "RESOLVED" | "DONE" | "DECLINED";
+export type WorkRequestResponse = {
+  id: string;
+  category: WorkRequestCategory;
+  title: string;
+  description: string;
+  priority: WorkRequestPriority;
+  dueDate: string | null;
+  status: WorkRequestStatus;
+  createdBy: string;
+  createdAt: string;
+  handledBy: string | null;
+  infoRequest: string | null;
+  managerResponse: string | null;
+  resolution: string | null;
+  reopenReason: string | null;
+  updatedAt: string;
+};
+export type CreateWorkRequestBody = Pick<
+  WorkRequestResponse,
+  "category" | "title" | "description" | "priority"
+> & { dueDate?: string };
+export type WorkRequestQuery = PageQuery & { status?: WorkRequestStatus };
+
 export type UserListQuery = {
   q?: string;
   status?: AccountStatus;

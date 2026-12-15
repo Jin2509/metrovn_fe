@@ -2,6 +2,7 @@ import { apiRequest } from "./client";
 import { V1, seg } from "./path";
 import type {
   Page,
+  ChangeRequestResponse,
   StudentPolicy,
   StudentVerificationQuery,
   StudentVerificationResponse,
@@ -43,7 +44,7 @@ export const studentVerificationsApi = {
 
 export const studentPolicyApi = {
   get: () => apiRequest<StudentPolicy>(`${ADMIN}/student-policy`),
-  /** 409 khi `version` đã cũ. */
+  /** Tạo đề xuất chờ Manager duyệt; 409 khi `version` đã cũ. */
   update: (body: UpdateStudentPolicyBody) =>
-    apiRequest<StudentPolicy>(`${ADMIN}/student-policy`, { method: "PUT", body }),
+    apiRequest<ChangeRequestResponse>(`${ADMIN}/student-policy`, { method: "PUT", body }),
 };

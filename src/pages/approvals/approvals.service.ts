@@ -3,11 +3,15 @@ import { useEffect } from "react";
 import {
   announcementsApi,
   apiErrorMessage,
+  changeRequestsApi,
   operationConfigsApi,
   ticketPricesApi,
   ticketProductsApi,
   type AnnouncementResponse,
+  type ChangeRequestResponse,
+  type ChangeRequestType,
   type OperationConfigResponse,
+  type Page,
   type TicketPriceResponse,
   type TicketProductResponse,
 } from "@/lib/api";
@@ -18,7 +22,6 @@ import { fmtInstant } from "@/lib/query-sync";
 import { ticketKeys } from "@/lib/catalogs";
 import { approvalsStore, type Approval, type ApprovalType } from "@/stores/admin";
 import { linesStore } from "@/stores/metro";
-import { approvalLinksStore } from "@/stores/requests";
 import {
   ANNOUNCEMENTS_KEY,
   scopeLabel,
@@ -26,11 +29,10 @@ import {
 } from "@/pages/notifications/notifications.service";
 import { SEVERITY_LABELS } from "@/pages/notifications/notifications.constants";
 import type { ApprovalDecisionStatus } from "@/pages/approvals/approvals.types";
-import { syncAfterChangeDecision } from "@/pages/approvals/work-requests.service";
 
-// Hộp phê duyệt gom các mục backend có luồng duyệt riêng: cấu hình vận hành, giá vé, thông báo.
-// Bản nháp không hiện ở đây; quyết định gọi đúng API duyệt/từ chối của từng loại.
+export const CHANGE_REQUESTS_KEY = ["change-requests"] as const;
 
+// Hộp phê duyệt gom các bản ghi backend có luồng duyệt riêng.
 export const approvalId = (type: ApprovalType, sourceId: number | string) => `${type}:${sourceId}`;
 
 const status = (s: string): Approval["status"] | null => {
@@ -48,7 +50,6 @@ const dmy = (d: string | null) => (d ? d.split("-").reverse().join("/") : "khôn
 function fromConfig(c: OperationConfigResponse, all: OperationConfigResponse[]): Approval | null {
   const s = status(c.status);
   if (!s) return null;
-  // So với bản đang áp dụng của tuyến để Manager thấy thay đổi gì.
   const current = all.find((x) => x.lineId === c.lineId && x.status === "ACTIVE" && x.id !== c.id);
   const row = (field: string, f: (x: OperationConfigResponse) => string) => ({
     field,
@@ -126,96 +127,150 @@ function fromAnnouncement(raw: AnnouncementResponse): Approval | null {
   };
 }
 
-const PRICE_PAGE = 100;
+export function fromChangeRequest(request: ChangeRequestResponse): Approval {
+  return {
+    id: approvalId(request.type, request.id),
+    type: request.type,
+    sourceId: request.id,
+    title:
+      request.type === "STUDENT_POLICY"
+        ? "Thay đổi chính sách xác nhận sinh viên"
+        : `Thay đổi tham số ${request.targetKey}`,
+    summary: request.summary,
+    by: request.proposedBy,
+    at: request.proposedAt,
+    status: request.status,
+    reason: request.reviewNote ?? undefined,
+    decidedBy: request.reviewedBy,
+    changes: [],
+  };
+}
+
+async function fetchAllChangeRequests(type: ChangeRequestType) {
+  const size = 100;
+  const first = await changeRequestsApi.list({ type, page: 0, size });
+  const pages: Page<ChangeRequestResponse>[] = [first];
+  for (let page = 1; page < first.page.totalPages; page++) {
+    pages.push(await changeRequestsApi.list({ type, page, size }));
+  }
+  return pages.flatMap((page) => page.content);
+}
 
 /**
- * Tải các mục duyệt mà người dùng được xem, gộp thành `Approval[]` và đẩy vào `approvalsStore`
- * (để menu và trang tổng quan đếm số việc chờ). Mỗi nguồn chỉ tải khi có quyền tương ứng.
+ * Tải đề xuất backend của các loại người dùng được phép xem, rồi hợp nhất trong hộp duyệt.
  */
 export function useApprovalsData() {
   const { hasPermission } = useAuth();
   const canOps = hasPermission("OPERATION_APPROVE") || hasPermission("OPERATION_MANAGE");
   const canFare = hasPermission("FARE_APPROVE") || hasPermission("FARE_MANAGE");
   const canAnnounce = hasPermission("ANNOUNCEMENT_APPROVE") || hasPermission("ANNOUNCEMENT_MANAGE");
-  const [configs, prices, products, announcements] = useQueries({
-    queries: [
-      {
-        queryKey: operationsKeys.configs,
-        queryFn: () => operationConfigsApi.list(),
-        enabled: canOps,
-        retry: false,
-      },
-      {
-        queryKey: [...ticketKeys.prices, "approvals"],
-        queryFn: () => ticketPricesApi.list({ size: PRICE_PAGE }),
-        enabled: canFare,
-        retry: false,
-      },
-      {
-        queryKey: ticketKeys.products,
-        queryFn: ticketProductsApi.all,
-        enabled: canFare,
-        retry: false,
-      },
-      {
-        queryKey: ANNOUNCEMENTS_KEY,
-        queryFn: () => announcementsApi.list(),
-        enabled: canAnnounce,
-        retry: false,
-      },
-    ],
-  });
-  const links = approvalLinksStore.use();
-  // Tiêu đề cấu hình vận hành dùng mã tuyến: dựng lại khi dữ liệu tuyến tải xong.
+  const canStudentPolicy =
+    hasPermission("STUDENT_POLICY_APPROVE") || hasPermission("STUDENT_POLICY_MANAGE");
+  const canSystemParams =
+    hasPermission("SYSTEM_PARAM_APPROVE") || hasPermission("SYSTEM_PARAM_MANAGE");
+  const [configs, prices, products, announcements, studentRequests, systemParamRequests] =
+    useQueries({
+      queries: [
+        {
+          queryKey: operationsKeys.configs,
+          queryFn: () => operationConfigsApi.list(),
+          enabled: canOps,
+          retry: false,
+        },
+        {
+          queryKey: [...ticketKeys.prices, "approvals"],
+          queryFn: () => ticketPricesApi.list({ size: 100 }),
+          enabled: canFare,
+          retry: false,
+        },
+        {
+          queryKey: ticketKeys.products,
+          queryFn: ticketProductsApi.all,
+          enabled: canFare,
+          retry: false,
+        },
+        {
+          queryKey: ANNOUNCEMENTS_KEY,
+          queryFn: () => announcementsApi.list(),
+          enabled: canAnnounce,
+          retry: false,
+        },
+        {
+          queryKey: [...CHANGE_REQUESTS_KEY, "STUDENT_POLICY"],
+          queryFn: () => fetchAllChangeRequests("STUDENT_POLICY"),
+          enabled: canStudentPolicy,
+          retry: false,
+        },
+        {
+          queryKey: [...CHANGE_REQUESTS_KEY, "SYSTEM_PARAM"],
+          queryFn: () => fetchAllChangeRequests("SYSTEM_PARAM"),
+          enabled: canSystemParams,
+          retry: false,
+        },
+      ],
+    });
   const lines = linesStore.use();
-  const key = [configs, prices, products, announcements].map((q) => q.dataUpdatedAt).join(",");
 
   useEffect(() => {
     const list = [
       ...(configs.data ?? []).map((c) => fromConfig(c, configs.data ?? [])),
       ...(prices.data?.content ?? []).map((p) => fromPrice(p, products.data ?? [])),
       ...(announcements.data ?? []).map(fromAnnouncement),
+      ...(studentRequests.data ?? []).map(fromChangeRequest),
+      ...(systemParamRequests.data ?? []).map(fromChangeRequest),
     ]
-      .filter((a): a is Approval => !!a)
-      .map((a) => ({ ...a, workRequestId: links[a.id] }))
+      .filter((approval): approval is Approval => !!approval)
       .sort((a, b) => b.at.localeCompare(a.at));
     approvalsStore.set(() => list);
-    // `key` đổi khi một trong các nguồn có dữ liệu mới.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, links, lines]);
+  }, [
+    configs.data,
+    lines,
+    prices.data?.content,
+    products.data,
+    announcements.data,
+    studentRequests.data,
+    systemParamRequests.data,
+  ]);
 
-  const error = [configs, prices, announcements].find((q) => q.error)?.error;
+  const queries = [configs, prices, announcements, studentRequests, systemParamRequests];
+  const error = queries.find((query) => query.error)?.error;
   return {
-    loading: [configs, prices, announcements].some((q) => q.isPending && q.fetchStatus !== "idle"),
+    loading: queries.some((query) => query.isPending && query.fetchStatus !== "idle"),
     loadError: error ? apiErrorMessage(error) : "",
     canDecide: {
       OPERATION: hasPermission("OPERATION_APPROVE"),
       TICKET_PRICE: hasPermission("FARE_APPROVE"),
       ANNOUNCEMENT: hasPermission("ANNOUNCEMENT_APPROVE"),
+      STUDENT_POLICY: hasPermission("STUDENT_POLICY_APPROVE"),
+      SYSTEM_PARAM: hasPermission("SYSTEM_PARAM_APPROVE"),
     } satisfies Record<ApprovalType, boolean>,
   };
 }
 
-/** Khoá query cần tải lại sau khi quyết định một mục. */
 export const sourceKey = (type: ApprovalType) =>
   type === "OPERATION"
     ? operationsKeys.configs
     : type === "TICKET_PRICE"
       ? ticketKeys.prices
-      : ANNOUNCEMENTS_KEY;
+      : type === "ANNOUNCEMENT"
+        ? ANNOUNCEMENTS_KEY
+        : CHANGE_REQUESTS_KEY;
 
-/** Manager quyết định một mục: gọi API của đúng loại rồi cập nhật yêu cầu công việc gắn kèm. */
 export async function applyApprovalDecision(
   approval: Approval,
   decision: ApprovalDecisionStatus,
   reason?: string,
 ) {
-  const id = approval.sourceId;
   const approved = decision === "APPROVED";
+  if (approval.type === "STUDENT_POLICY" || approval.type === "SYSTEM_PARAM") {
+    if (approved) await changeRequestsApi.approve(String(approval.sourceId));
+    else await changeRequestsApi.reject(String(approval.sourceId), reason!);
+    return;
+  }
+  const id = Number(approval.sourceId);
   if (approval.type === "OPERATION")
     await (approved ? operationConfigsApi.approve(id) : operationConfigsApi.reject(id, reason!));
   else if (approval.type === "TICKET_PRICE")
     await (approved ? ticketPricesApi.approve(id) : ticketPricesApi.reject(id, reason!));
   else await (approved ? announcementsApi.approve(id) : announcementsApi.reject(id, reason!));
-  syncAfterChangeDecision(approval, approved, reason);
 }

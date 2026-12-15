@@ -8,8 +8,8 @@ import { useAuth } from "@/lib/auth";
 import { sidebarCollapsedStore, toggleSidebar } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 import { approvalsStore } from "@/stores/admin";
-import { workRequestsStore } from "@/stores/requests";
 import { inboxCount } from "@/pages/approvals/work-requests.service";
+import { useWorkRequestsData } from "@/pages/approvals/hooks/useWorkRequests";
 import { incidentsStore } from "@/stores/incidents";
 import { useApprovalsData } from "@/pages/approvals/approvals.service";
 import { isOpen, useIncidentsData } from "@/pages/incidents/incidents.service";
@@ -24,10 +24,10 @@ function useNavBadges(): Partial<Record<string, number>> {
   const { roles, hasPermission } = useAuth();
   // Tải số liệu cho huy hiệu ở mọi trang; mỗi nguồn chỉ tải khi có quyền.
   useApprovalsData();
+  const { requests } = useWorkRequestsData();
   useIncidentsData(hasPermission("INCIDENT_MANAGE"));
   useStudentVerificationsData(hasPermission("STUDENT_VERIFY"));
   const approvals = approvalsStore.use();
-  const requests = workRequestsStore.use();
   const pending = roles.length ? inboxCount(roles, requests, approvals) : 0;
   const incidents = incidentsStore.use().filter(isOpen).length;
   const students = studentStats(studentVerificationsStore.use()).needsReview;

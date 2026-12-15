@@ -1,4 +1,3 @@
-import { Link2 } from "lucide-react";
 import { StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -6,33 +5,30 @@ import { useUserNames } from "@/hooks/use-user-names";
 import { useAuth } from "@/lib/auth";
 import { fmtInstant } from "@/lib/query-sync";
 import { approvalLabel, type Approval } from "@/stores/admin";
-import { workRequestsStore } from "@/stores/requests";
 import { ApprovalChangesTable } from "@/pages/approvals/components/ApprovalChangesTable";
-import { RequestThread } from "@/pages/approvals/components/RequestThread";
 
 export function ApprovalDetailSheet({
   approval,
   canDecide: allowed,
+  canCancel,
   pending,
   onClose,
   onApprove,
   onReject,
-  onOpenWorkRequest,
+  onCancel,
 }: {
   approval: Approval | null;
   /** Có quyền duyệt loại mục này trên backend. */
   canDecide: boolean;
+  canCancel: boolean;
   pending: boolean;
   onClose: () => void;
   onApprove: () => void;
   onReject: () => void;
-  onOpenWorkRequest: (id: string) => void;
+  onCancel: () => void;
 }) {
   const { user } = useAuth();
   const nameOf = useUserNames();
-  const workRequest = workRequestsStore
-    .use()
-    .find((request) => request.id === approval?.workRequestId);
   // Tách người đề xuất và người duyệt: không tự duyệt mục do chính mình gửi.
   const ownProposal = !!approval && !!user && approval.by === user.id;
   const canDecide = allowed && !ownProposal;
@@ -50,18 +46,10 @@ export function ApprovalDetailSheet({
                 {approvalLabel[approval.type]} · gửi bởi {nameOf(approval.by)} lúc{" "}
                 {fmtInstant(approval.at)}
               </p>
-              {workRequest && (
-                <button
-                  type="button"
-                  onClick={() => onOpenWorkRequest(workRequest.id)}
-                  className="flex w-full items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-left hover:bg-primary/10"
-                >
-                  <Link2 className="h-4 w-4 shrink-0 text-primary" />
-                  <span>
-                    Thực hiện theo yêu cầu <b>{workRequest.id}</b> của {workRequest.by}:{" "}
-                    {workRequest.title}
-                  </span>
-                </button>
+              {approval.summary && (
+                <p className="whitespace-pre-wrap rounded-lg border bg-muted/40 p-3">
+                  {approval.summary}
+                </p>
               )}
               <ApprovalChangesTable changes={approval.changes} />
               <div className="flex items-center gap-2">
@@ -71,7 +59,16 @@ export function ApprovalDetailSheet({
                 )}
               </div>
               {approval.reason && (
-                <p className="text-destructive">Lý do từ chối: {approval.reason}</p>
+                <p
+                  className={
+                    approval.status === "REJECTED" ? "text-destructive" : "text-muted-foreground"
+                  }
+                >
+                  {approval.type === "STUDENT_POLICY" || approval.type === "SYSTEM_PARAM"
+                    ? "Ghi chú của Manager: "
+                    : "Lý do từ chối: "}
+                  {approval.reason}
+                </p>
               )}
               {approval.status === "PENDING" && canDecide && (
                 <div className="flex gap-2">
@@ -88,15 +85,11 @@ export function ApprovalDetailSheet({
                   Bạn là người gửi đề xuất này nên không thể tự duyệt.
                 </p>
               )}
-              <RequestThread
-                requestId={approval.id}
-                canPost={approval.status === "PENDING"}
-                placeholder={
-                  allowed
-                    ? "Hỏi lại Admin trước khi quyết định…"
-                    : "Giải thích hoặc bổ sung cho Manager…"
-                }
-              />
+              {approval.status === "PENDING" && canCancel && ownProposal && (
+                <Button variant="outline" disabled={pending} onClick={onCancel}>
+                  Rút đề xuất
+                </Button>
+              )}
             </div>
           </>
         )}

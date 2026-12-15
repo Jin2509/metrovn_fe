@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { apiErrorMessage } from "@/lib/api";
+import { apiErrorMessage, changeRequestsApi } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { approvalsStore, type Approval } from "@/stores/admin";
 import {
   applyApprovalDecision,
@@ -17,6 +18,7 @@ import type {
 
 export function useApprovals(initialStatus: ApprovalStatusFilter = "PENDING") {
   const queryClient = useQueryClient();
+  const { user, hasPermission } = useAuth();
   const data = useApprovalsData();
   const list = approvalsStore.use();
   const [tab, setTab] = useState<ApprovalTypeTab>("ALL");
@@ -48,6 +50,27 @@ export function useApprovals(initialStatus: ApprovalStatusFilter = "PENDING") {
     }
   };
 
+  const canCancel = (approval: Approval) =>
+    approval.status === "PENDING" &&
+    approval.by === user?.id &&
+    ((approval.type === "STUDENT_POLICY" && hasPermission("STUDENT_POLICY_MANAGE")) ||
+      (approval.type === "SYSTEM_PARAM" && hasPermission("SYSTEM_PARAM_MANAGE")));
+
+  const cancelSelected = async () => {
+    if (!selected || !canCancel(selected) || pending) return;
+    setPending(true);
+    try {
+      await changeRequestsApi.cancel(String(selected.sourceId));
+      toast.success("Đã rút đề xuất");
+      setSelected(null);
+      await queryClient.invalidateQueries({ queryKey: sourceKey(selected.type) });
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setPending(false);
+    }
+  };
+
   return {
     ...data,
     rows,
@@ -61,5 +84,7 @@ export function useApprovals(initialStatus: ApprovalStatusFilter = "PENDING") {
     setRejectOpen,
     pending,
     decide,
+    cancelSelected,
+    canCancel,
   };
 }

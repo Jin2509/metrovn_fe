@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import { ClipboardList, FileCheck2, Inbox, Plus, Send } from "lucide-react";
 import { AppShell, PageTabs, type PageTab } from "@/components/app-shell";
 import { LoadState, ReasonDialog } from "@/components/shared";
@@ -15,32 +14,12 @@ import { useApprovals } from "@/pages/approvals/hooks/useApprovals";
 import { useWorkRequests } from "@/pages/approvals/hooks/useWorkRequests";
 
 /**
- * Hộp yêu cầu hai chiều (luồng chi tiết: `managerflow.md` ở gốc dự án).
+ * Hộp phê duyệt và yêu cầu công việc.
  * - Manager: duyệt đề xuất của Admin · gửi yêu cầu cho Admin · xem chính sách đang áp dụng.
  * - Admin: xử lý yêu cầu từ Manager · theo dõi đề xuất mình đã gửi (chỉ xem, không tự duyệt).
  */
-const TABS: Record<"MANAGER" | "ADMIN", { approvals: string; work: string; first: string }> = {
-  MANAGER: { approvals: "inbox", work: "sent", first: "inbox" },
-  ADMIN: { approvals: "proposals", work: "work", first: "work" },
-};
-
-/** Mở một yêu cầu bất kỳ: A… là đề xuất của Admin, W… là yêu cầu của Manager. Tự chuyển đúng tab. */
-function useOpenRequest(role: "MANAGER" | "ADMIN") {
-  const navigate = useNavigate();
-  return (id: string) => {
-    const tabs = TABS[role];
-    const tab = id.startsWith("W") ? tabs.work : tabs.approvals;
-    navigate({
-      to: "/approvals",
-      search: { tab: tab === tabs.first ? undefined : tab, request: id },
-      replace: true,
-    } as never);
-  };
-}
-
 function ApprovalInboxPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
   const manager = role === "MANAGER";
-  const openRequest = useOpenRequest(role);
   const {
     rows,
     tab,
@@ -53,6 +32,8 @@ function ApprovalInboxPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
     setRejectOpen,
     pending,
     decide,
+    cancelSelected,
+    canCancel,
     loading,
     loadError,
     canDecide,
@@ -66,8 +47,8 @@ function ApprovalInboxPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
         title={manager ? "Đề xuất chờ bạn duyệt" : "Đề xuất đã gửi Manager"}
         description={
           manager
-            ? "Cấu hình vận hành, giá vé và thông báo do Admin gửi. Chỉ có hiệu lực khi bạn phê duyệt."
-            : "Theo dõi kết quả duyệt cấu hình vận hành, giá vé và thông báo đã gửi Manager."
+            ? "Đề xuất cấu hình, giá vé, thông báo, chính sách sinh viên và tham số do Admin gửi."
+            : "Theo dõi kết quả duyệt các đề xuất bạn đã gửi Manager."
         }
         rows={rows}
         status={status}
@@ -77,11 +58,12 @@ function ApprovalInboxPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
       <ApprovalDetailSheet
         approval={selected}
         canDecide={selected ? canDecide[selected.type] : false}
+        canCancel={selected ? canCancel(selected) : false}
         pending={pending}
         onClose={() => setSelected(null)}
         onApprove={() => void decide("APPROVED")}
         onReject={() => setRejectOpen(true)}
-        onOpenWorkRequest={openRequest}
+        onCancel={() => void cancelSelected()}
       />
       <ReasonDialog
         open={rejectOpen}
@@ -96,21 +78,20 @@ function ApprovalInboxPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
 
 function WorkRequestPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
   const manager = role === "MANAGER";
-  const openRequest = useOpenRequest(role);
-  const { rows, approvals, filter, setFilter, formOpen, setFormOpen, selected, select } =
+  const { rows, filter, setFilter, formOpen, setFormOpen, selected, select, loading, loadError } =
     useWorkRequests(role);
 
   return (
     <>
+      <LoadState loading={loading} error={loadError} />
       <WorkRequestListSection
         title={manager ? "Yêu cầu đã gửi Admin" : "Yêu cầu từ Manager"}
         description={
           manager
-            ? "Việc bạn giao cho Admin: sửa cấu hình, sửa lỗi, xuất báo cáo… kèm tin nhắn và tệp."
-            : "Nhận việc, hỏi lại khi thiếu thông tin. Việc cần sửa dữ liệu thì gửi đề xuất để Manager duyệt."
+            ? "Theo dõi tiến độ và bổ sung thông tin khi Admin yêu cầu."
+            : "Nhận việc, yêu cầu thông tin bổ sung, cập nhật kết quả hoặc từ chối."
         }
         rows={rows}
-        approvals={approvals}
         filter={filter}
         onFilterChange={setFilter}
         onSelect={(request) => select(request.id)}
@@ -123,12 +104,7 @@ function WorkRequestPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
           )
         }
       />
-      <WorkRequestDetailSheet
-        request={selected}
-        approvals={approvals}
-        onClose={() => select(null)}
-        onOpenApproval={(approval) => openRequest(approval.id)}
-      />
+      <WorkRequestDetailSheet request={selected} onClose={() => select(null)} />
       {manager && (
         <WorkRequestFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={select} />
       )}

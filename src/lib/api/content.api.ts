@@ -6,6 +6,7 @@ import type {
   BannerResponse,
   ChatFaqBody,
   ChatFaqResponse,
+  ChangeRequestResponse,
   CreateBannerInput,
   GreenLeaderboard,
   GreenPublicStats,
@@ -59,7 +60,10 @@ export const systemParamsApi = {
   history: (key: string) =>
     apiRequest<SystemParamResponse[]>(`${ADMIN}/system-params/${seg(key)}/history`),
   update: (key: string, body: UpdateSystemParamBody) =>
-    apiRequest<SystemParamResponse>(`${ADMIN}/system-params/${seg(key)}`, { method: "PUT", body }),
+    apiRequest<ChangeRequestResponse>(`${ADMIN}/system-params/${seg(key)}`, {
+      method: "PUT",
+      body,
+    }),
 };
 
 // Nhật ký thao tác nghiệp vụ: cần AUDIT_VIEW. Mới nhất trước, mặc định 50 dòng/trang.

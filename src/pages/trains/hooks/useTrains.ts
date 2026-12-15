@@ -6,7 +6,6 @@ import { availableTrains } from "@/lib/operations";
 import { useOperationConfigsData, useTrainsData } from "@/lib/operations.queries";
 import { linesStore } from "@/stores/metro";
 import { operationConfigsStore, trainsStore, type OperationConfig } from "@/stores/operations";
-import { linkToActiveWork } from "@/pages/approvals/work-requests.service";
 import { assessConfig, newDraftFrom, saveConfigDraft } from "@/pages/trains/trains.service";
 import type { ConfigDraft } from "@/pages/trains/trains.types";
 
@@ -67,13 +66,7 @@ export function useTrains() {
     }
     const id = Number(c.id);
     const tasks: Record<ConfigAction, [() => Promise<unknown>, string]> = {
-      submit: [
-        async () => {
-          await operationConfigsApi.submit(id);
-          linkToActiveWork(`OPERATION:${id}`, `Cấu hình vận hành v${c.version}`);
-        },
-        "Đã gửi Manager duyệt",
-      ],
+      submit: [() => operationConfigsApi.submit(id), "Đã gửi Manager duyệt"],
       approve: [() => operationConfigsApi.approve(id), `Đã duyệt v${c.version}`],
       activate: [() => operationConfigsApi.activate(id), `Đã áp dụng v${c.version}`],
       deactivate: [() => operationConfigsApi.deactivate(id), `Đã ngừng áp dụng v${c.version}`],

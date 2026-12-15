@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FieldError } from "@/components/form-field";
@@ -21,14 +22,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { apiErrorMessage, workRequestsApi } from "@/lib/api";
 import type { WorkCategory, WorkPriority } from "@/stores/requests";
-import { AttachmentPicker } from "@/pages/approvals/components/RequestAttachments";
+import { WORK_REQUESTS_KEY } from "@/pages/approvals/hooks/useWorkRequests";
 import { WORK_CATEGORY_LABELS, WORK_PRIORITY } from "@/pages/approvals/work-requests.constants";
-import {
-  createWorkRequest,
-  toAttachments,
-  validateWorkRequest,
-} from "@/pages/approvals/work-requests.service";
+import { validateWorkRequest } from "@/pages/approvals/work-requests.service";
 
 type Draft = {
   category: WorkCategory;
@@ -56,30 +54,34 @@ export function WorkRequestFormDialog({
   onCreated: (id: string) => void;
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
-  const [files, setFiles] = useState<File[]>([]);
-  const [errors, setErrors] = useState<Partial<Record<keyof Draft | "files", string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({});
+  const [pending, setPending] = useState(false);
+  const queryClient = useQueryClient();
   const { ref, focusFirstInvalid } = useFocusFirstInvalid<HTMLDivElement>();
 
   const close = () => {
     setDraft(EMPTY);
-    setFiles([]);
     setErrors({});
     onOpenChange(false);
   };
 
-  const submit = () => {
-    const picked = toAttachments(files);
-    const input = { ...draft, attachments: picked.attachments };
-    const nextErrors = {
-      ...validateWorkRequest(input),
-      ...(picked.error && { files: picked.error }),
-    };
+  const submit = async () => {
+    const input = { ...draft, dueDate: draft.dueDate || undefined };
+    const nextErrors = validateWorkRequest(input);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return focusFirstInvalid();
-    const id = createWorkRequest(input);
-    toast.success("Đã gửi yêu cầu cho Admin");
-    close();
-    onCreated(id);
+    setPending(true);
+    try {
+      const request = await workRequestsApi.create(input);
+      await queryClient.invalidateQueries({ queryKey: WORK_REQUESTS_KEY });
+      toast.success("Đã gửi yêu cầu cho Admin");
+      close();
+      onCreated(request.id);
+    } catch (error) {
+      toast.error(apiErrorMessage(error));
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -88,8 +90,8 @@ export function WorkRequestFormDialog({
         <DialogHeader>
           <DialogTitle>Gửi yêu cầu cho Admin</DialogTitle>
           <DialogDescription>
-            Nếu việc cần sửa dữ liệu, Admin sẽ gửi lại đề xuất thay đổi để bạn duyệt. Yêu cầu tự
-            hoàn tất khi đề xuất đó được duyệt.
+            Theo dõi trạng thái xử lý tại đây. Nếu cần bổ sung thông tin, Admin sẽ gửi câu hỏi trong
+            yêu cầu.
           </DialogDescription>
         </DialogHeader>
         <div ref={ref} className="space-y-4">
@@ -171,20 +173,14 @@ export function WorkRequestFormDialog({
             />
             <FieldError fieldId="wr-desc">{errors.description}</FieldError>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="wr-files">Tệp đính kèm</Label>
-            <AttachmentPicker id="wr-files" files={files} onChange={setFiles} />
-            <p className="text-xs text-muted-foreground">
-              PDF, Word, Excel, CSV, ảnh. Tối đa 5 tệp, mỗi tệp 20MB.
-            </p>
-            <FieldError fieldId="wr-files">{errors.files}</FieldError>
-          </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={close}>
+          <Button variant="outline" disabled={pending} onClick={close}>
             Hủy
           </Button>
-          <Button onClick={submit}>Gửi yêu cầu</Button>
+          <Button disabled={pending} onClick={() => void submit()}>
+            Gửi yêu cầu
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

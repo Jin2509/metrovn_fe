@@ -5,8 +5,8 @@ import { approvalLabel, approvalsStore, parkingLotsStore } from "@/stores/admin"
 import { announcementsStore } from "@/stores/announcements";
 import { stationsStore } from "@/stores/metro";
 import { trainsStore } from "@/stores/operations";
-import { workRequestsStore } from "@/stores/requests";
 import { useAdminDashboardData, useTodayReports } from "@/pages/dashboard/dashboard.data";
+import { useWorkRequestsData } from "@/pages/approvals/hooks/useWorkRequests";
 import {
   IncidentQuickList,
   KpiStrip,
@@ -21,6 +21,7 @@ const SHOWN_REQUESTS = 4;
 /** Admin: mạng lưới và sự cố là việc chính; mục đã gửi duyệt và việc tồn nằm bên cạnh. */
 export function AdminDashboard() {
   useAdminDashboardData();
+  const { requests } = useWorkRequestsData();
   const report = useTodayReports();
   const nameOf = useUserNames();
   const stations = stationsStore.use();
@@ -28,7 +29,7 @@ export function AdminDashboard() {
   const announcements = announcementsStore.use();
   const approvals = approvalsStore.use();
   const pending = approvals.filter((a) => a.status === "PENDING");
-  const workToDo = inboxCount("ADMIN", workRequestsStore.use(), approvals);
+  const workToDo = inboxCount("ADMIN", requests, approvals);
   const fullLots = parkingLotsStore.use().filter((p) => p.used >= 0.85).length;
   const drafts = announcements.filter((a) => a.status === "DRAFT").length;
   const rejected = approvals.filter((a) => a.status === "REJECTED").length;

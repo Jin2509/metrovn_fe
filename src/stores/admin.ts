@@ -3,30 +3,32 @@ import { createStore } from "@/lib/store";
 
 // Kho trạng thái phía client, nạp từ backend qua `@/lib/api` (xem hook `use*Data` của từng trang).
 /** Các mục backend có luồng duyệt riêng; Hộp phê duyệt gom chúng lại cho Manager. */
-export type ApprovalType = "OPERATION" | "TICKET_PRICE" | "ANNOUNCEMENT";
+export type ApprovalType =
+  "OPERATION" | "TICKET_PRICE" | "ANNOUNCEMENT" | "STUDENT_POLICY" | "SYSTEM_PARAM";
 export const approvalLabel: Record<ApprovalType, string> = {
   OPERATION: "Cấu hình vận hành",
   TICKET_PRICE: "Giá vé",
   ANNOUNCEMENT: "Thông báo vận hành",
+  STUDENT_POLICY: "Chính sách sinh viên",
+  SYSTEM_PARAM: "Tham số hệ thống",
 };
 export type Approval = {
-  /** `${type}:${mã trên backend}`, ví dụ `OPERATION:12`. */
+  /** `${type}:${mã trên backend}`, ví dụ `OPERATION:12` hoặc `SYSTEM_PARAM:<uuid>`. */
   id: string;
   type: ApprovalType;
   /** Mã bản ghi trên backend. */
-  sourceId: number;
+  sourceId: number | string;
   title: string;
+  summary?: string;
   /** Mã tài khoản (UUID) người gửi; hiển thị tên qua `useUserNames`. */
   by: string | null;
   /** Instant ISO. */
   at: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
   changes: { field: string; old: string; new: string }[];
   reason?: string;
   /** Mã tài khoản người duyệt. */
   decidedBy?: string | null;
-  /** Yêu cầu của Manager mà đề xuất này thực hiện (xem `approvalLinksStore`). */
-  workRequestId?: string;
 };
 // Mới nhất đứng đầu. Nạp từ backend bằng `useApprovalsData` (pages/approvals).
 export const approvalsStore = createStore<Approval[]>([]);

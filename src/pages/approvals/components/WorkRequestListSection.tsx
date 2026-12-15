@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { ROLE_LABELS, type Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import type { Approval } from "@/stores/admin";
+import { useUserNames } from "@/hooks/use-user-names";
 import type { WorkRequest } from "@/stores/requests";
 import {
   WORK_CATEGORY_LABELS,
@@ -39,7 +39,6 @@ export function WorkRequestListSection({
   title,
   description,
   rows,
-  approvals,
   filter,
   onFilterChange,
   onSelect,
@@ -48,12 +47,12 @@ export function WorkRequestListSection({
   title: string;
   description: string;
   rows: WorkRequest[];
-  approvals: Approval[];
   filter: WorkFilter;
   onFilterChange: (filter: WorkFilter) => void;
   onSelect: (request: WorkRequest) => void;
   action?: ReactNode;
 }) {
+  const nameOf = useUserNames();
   return (
     <Section
       title={title}
@@ -90,7 +89,6 @@ export function WorkRequestListSection({
                 <b>{request.title}</b>
                 <p className="text-xs text-muted-foreground">
                   {request.id} · {WORK_CATEGORY_LABELS[request.category]}
-                  {request.attachments.length > 0 && ` · ${request.attachments.length} tệp`}
                 </p>
               </div>
             ),
@@ -108,12 +106,12 @@ export function WorkRequestListSection({
                 "—"
               ),
           },
-          { h: "Người gửi", c: (request) => request.by },
-          { h: "Người xử lý", c: (request) => request.handledBy ?? "—" },
+          { h: "Người gửi", c: (request) => nameOf(request.createdBy) },
+          { h: "Người xử lý", c: (request) => nameOf(request.handledBy) },
           {
             h: "Đang chờ",
             c: (request) => {
-              const role: Role | null = waitingOn(request, approvals);
+              const role: Role | null = waitingOn(request);
               return role ? ROLE_LABELS[role] : "—";
             },
           },

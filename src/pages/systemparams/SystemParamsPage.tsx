@@ -53,7 +53,7 @@ function EditParamDialog({ param, onClose }: { param: SystemParamResponse; onClo
     setPending(true);
     try {
       await updateParam(param.key, Number(value), at?.toISOString());
-      toast.success(at ? "Đã lên lịch giá trị mới" : "Đã áp dụng giá trị mới");
+      toast.success("Đã gửi đề xuất thay đổi. Tham số chỉ đổi sau khi Manager duyệt.");
       await queryClient.invalidateQueries({ queryKey: SYSTEM_PARAMS_KEY });
       onClose();
     } catch (e) {
@@ -69,7 +69,7 @@ function EditParamDialog({ param, onClose }: { param: SystemParamResponse; onClo
         <DialogHeader>
           <DialogTitle>{paramLabel(param)}</DialogTitle>
           <DialogDescription>
-            Mỗi lần sửa tạo một phiên bản mới; giá trị cũ vẫn được lưu trong lịch sử.
+            Thay đổi sẽ được gửi Manager duyệt. Giá trị chỉ có hiệu lực sau khi được duyệt.
           </DialogDescription>
         </DialogHeader>
         <form
