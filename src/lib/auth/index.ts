@@ -8,6 +8,7 @@ export {
   requestPasswordReset,
   resetPassword,
   resolveRole,
+  resolveRoles,
   syncCurrentUser,
   updateProfile,
 } from "./auth.service";

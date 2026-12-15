@@ -1,18 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { operationConfigsApi, type OperationConfigResponse } from "@/lib/api";
-import { availableTrains, checkOperationConfig, minTrainsNeeded } from "@/lib/operations";
+import {
+  availableTrains,
+  checkOperationConfig,
+  minTrainsNeeded,
+  validOperationConfigPairs,
+} from "@/lib/operations";
 import { toOperationConfig } from "@/lib/operations.queries";
 import { trainsStore } from "@/stores/operations";
-import { newDraftFrom, saveConfigDraft } from "@/pages/trains/trains.service";
+import {
+  dateToInstant,
+  instantToDate,
+  newDraftFrom,
+  saveConfigDraft,
+} from "@/pages/trains/trains.service";
 
 afterEach(() => vi.restoreAllMocks());
 
 const base = {
   lineId: "L1",
-  numberOfTrains: 13,
+  numberOfTrains: 12,
   headwayMinutes: 6,
-  runningTimeMinutes: 33,
+  runningTimeMinutes: 32,
   turnaroundTimeMinutes: 4,
   startTime: "05:00",
   endTime: "22:00",
@@ -21,7 +31,7 @@ const base = {
 
 describe("số đoàn tàu tối thiểu", () => {
   it("chu kỳ = 2 × chạy + 2 × quay đầu; số tàu = ⌈chu kỳ ÷ giãn cách⌉", () => {
-    expect(minTrainsNeeded(base)).toEqual({ cycleMinutes: 74, trains: 13 });
+    expect(minTrainsNeeded(base)).toEqual({ cycleMinutes: 72, trains: 12 });
     expect(minTrainsNeeded({ ...base, headwayMinutes: 5 }).trains).toBe(15);
   });
 
@@ -30,6 +40,17 @@ describe("số đoàn tàu tối thiểu", () => {
     expect(availableTrains("L1", trains)).toBe(
       trains.filter((t) => t.status === "IN_OPERATION" || t.status === "READY").length,
     );
+  });
+
+  it("gợi ý tổ hợp tối thiểu theo chu kỳ trong giới hạn tàu khả dụng và backend", () => {
+    expect(validOperationConfigPairs(34, 4)).toEqual([
+      { trains: 1, headway: 34 },
+      { trains: 2, headway: 17 },
+      { trains: 3, headway: 12 },
+      { trains: 4, headway: 9 },
+    ]);
+    expect(validOperationConfigPairs(50000, 300)).toEqual([]);
+    expect(validOperationConfigPairs(34, 0)).toEqual([]);
   });
 });
 
@@ -41,12 +62,18 @@ describe("checkOperationConfig", () => {
   it("tách lỗi nhập liệu khỏi lỗi thiếu tàu", () => {
     const bad = checkOperationConfig({ ...base, startTime: "23:00", headwayMinutes: 0 }, 14);
     expect(bad.errors).toHaveLength(2);
-    const few = checkOperationConfig({ ...base, numberOfTrains: 10 }, 14);
+    const few = checkOperationConfig({ ...base, numberOfTrains: 11 }, 14);
     expect(few.errors).toEqual([]);
-    expect(few.capacity[0]).toMatch(/cần ít nhất 13 đoàn tàu/);
-    const tooMany = checkOperationConfig({ ...base, headwayMinutes: 5, numberOfTrains: 15 }, 14);
-    expect(tooMany.capacity[0]).toMatch(/chỉ có 14 đoàn/);
-    expect(checkOperationConfig(base, 13).warnings).toHaveLength(1);
+    expect(few.capacity[0]).toMatch(/cần tối thiểu 12 đoàn tàu/);
+    const tooMany = checkOperationConfig(base, 10);
+    expect(tooMany.capacity[0]).toMatch(/chỉ có 10 đoàn/);
+    expect(checkOperationConfig(base, 12).warnings).toHaveLength(1);
+  });
+
+  it("chấp nhận số tàu lớn hơn mức tối thiểu dù tích không bằng chu kỳ", () => {
+    const result = checkOperationConfig({ ...base, numberOfTrains: 13, headwayMinutes: 6 }, 14);
+    expect(result.errors).toEqual([]);
+    expect(result.capacity).toEqual([]);
   });
 
   it("bản nháp mặc định lấy thời gian chạy từ bảng tuyến – ga", () => {
@@ -94,8 +121,19 @@ describe("cấu hình vận hành từ backend", () => {
     const update = vi.spyOn(operationConfigsApi, "update").mockResolvedValue(apiConfig);
     const draft = { ...base, lineId: "2" };
     await saveConfigDraft(draft);
-    expect(create).toHaveBeenCalledWith(2, expect.objectContaining({ numberOfTrains: 13 }));
+    expect(create).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({
+        numberOfTrains: 12,
+        effectiveFrom: "2026-11-01T00:00:00Z",
+      }),
+    );
     await saveConfigDraft(draft, "7");
     expect(update).toHaveBeenCalledWith(7, expect.objectContaining({ clearEffectiveTo: true }));
+  });
+
+  it("đổi ngày date sang Instant ISO và đổi phản hồi Instant về ngày form", () => {
+    expect(dateToInstant("2026-12-15")).toBe("2026-12-15T00:00:00Z");
+    expect(instantToDate("2026-12-15T00:00:00Z")).toBe("2026-12-15");
   });
 });

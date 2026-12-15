@@ -21,14 +21,14 @@ import {
 
 /** Số việc đang chờ xử lý hiển thị cạnh mục menu tương ứng. */
 function useNavBadges(): Partial<Record<string, number>> {
-  const { role, hasPermission } = useAuth();
+  const { roles, hasPermission } = useAuth();
   // Tải số liệu cho huy hiệu ở mọi trang; mỗi nguồn chỉ tải khi có quyền.
   useApprovalsData();
   useIncidentsData(hasPermission("INCIDENT_MANAGE"));
   useStudentVerificationsData(hasPermission("STUDENT_VERIFY"));
   const approvals = approvalsStore.use();
   const requests = workRequestsStore.use();
-  const pending = role ? inboxCount(role, requests, approvals) : 0;
+  const pending = roles.length ? inboxCount(roles, requests, approvals) : 0;
   const incidents = incidentsStore.use().filter(isOpen).length;
   const students = studentStats(studentVerificationsStore.use()).needsReview;
   return { "/approvals": pending, "/incidents": incidents, "/student-verifications": students };
@@ -74,9 +74,9 @@ const ACTIVE_CLASS =
   "bg-sidebar-accent text-sidebar-accent-foreground font-medium before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-sidebar-primary";
 
 function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
-  const { role } = useAuth();
+  const { roles } = useAuth();
   const badges = useNavBadges();
-  const groups = role ? getVisibleNavGroups(role) : [];
+  const groups = roles.length ? getVisibleNavGroups(roles) : [];
 
   return (
     <nav

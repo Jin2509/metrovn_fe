@@ -46,8 +46,8 @@ export const ROUTE_ACCESS = {
   // Manager chỉ xem tab "Thống kê"; lịch sử hội thoại và kho tri thức là của Admin (ACTION_ACCESS).
   "/notifications": ADMIN,
   "/chatbot": OVERSIGHT,
-  // Hệ thống tự xác nhận sinh viên. Admin chỉnh quy tắc, Manager xem hồ sơ ngoại lệ (ACTION_ACCESS).
-  "/student-verifications": OVERSIGHT,
+  // Xác nhận sinh viên thuộc Manager; Admin thuần không thấy trang này.
+  "/student-verifications": MANAGER,
   // Điều hành: hộp yêu cầu hai chiều. Manager duyệt đề xuất của Admin và gửi yêu cầu cho Admin;
   // Admin xử lý yêu cầu và theo dõi đề xuất của mình. Ai được làm gì nằm ở ACTION_ACCESS.
   "/approvals": OVERSIGHT,
@@ -127,13 +127,15 @@ export function findRouteRule(pathname: string): readonly Role[] | undefined {
  * Đường dẫn chưa khai báo (vd. 404) được cho qua để hiện trang "không tìm thấy";
  * test `permissions.test.ts` đảm bảo mọi route thật đều đã khai báo ở ROUTE_ACCESS.
  */
-export function canAccessRoute(role: Role, pathname: string): boolean {
+export function canAccessRoute(roles: Role | readonly Role[], pathname: string): boolean {
   const rule = findRouteRule(pathname);
-  return rule ? rule.includes(role) : true;
+  const roleList = Array.isArray(roles) ? roles : [roles];
+  return rule ? roleList.some((role) => rule.includes(role)) : true;
 }
 
-export function can(role: Role, action: Action): boolean {
-  return (ACTION_ACCESS[action] as readonly Role[]).includes(role);
+export function can(roles: Role | readonly Role[], action: Action): boolean {
+  const roleList = Array.isArray(roles) ? roles : [roles];
+  return roleList.some((role) => (ACTION_ACCESS[action] as readonly Role[]).includes(role));
 }
 
 export function isRole(value: unknown): value is Role {

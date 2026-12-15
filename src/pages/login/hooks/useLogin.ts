@@ -9,7 +9,7 @@ const EMPTY_LOGIN_DRAFT: LoginDraft = { email: "", password: "", remember: true 
 
 export function useLogin(redirect?: string) {
   const router = useRouter();
-  const { status, role } = useAuth();
+  const { status, roles } = useAuth();
   const [draft, setDraft] = useState<LoginDraft>(EMPTY_LOGIN_DRAFT);
   const [errors, setErrors] = useState<LoginErrors>({});
   const [formError, setFormError] = useState("");
@@ -17,9 +17,9 @@ export function useLogin(redirect?: string) {
 
   // Đăng nhập xong (hoặc đã đăng nhập sẵn / đăng nhập từ tab khác) → rời trang login.
   useEffect(() => {
-    if (status === "authenticated" && role)
-      router.history.replace(resolveRedirectTarget(redirect, role));
-  }, [status, role, redirect, router]);
+    if (status === "authenticated" && roles.length)
+      router.history.replace(resolveRedirectTarget(redirect, roles));
+  }, [status, roles, redirect, router]);
 
   const updateDraft = (changes: Partial<LoginDraft>) => {
     setDraft((current) => ({ ...current, ...changes }));

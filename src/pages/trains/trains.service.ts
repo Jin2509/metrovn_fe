@@ -8,6 +8,14 @@ import type { ConfigDraft } from "@/pages/trains/trains.types";
 
 const dmy = (d: string) => d.split("-").reverse().join("/");
 
+/** Ngày của ô date (yyyy-MM-dd) → Instant ISO mà backend OperationConfig nhận. */
+export const dateToInstant = (day: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(day) ? `${day}T00:00:00Z` : day;
+
+/** Instant ISO từ backend → giá trị yyyy-MM-dd cho ô date. */
+export const instantToDate = (instant: string | null | undefined) =>
+  instant ? instant.slice(0, 10) : undefined;
+
 export const describeHours = (c: Pick<OperationConfig, "startTime" | "endTime">) =>
   `${c.startTime} – ${c.endTime}`;
 export const describePeriod = (c: Pick<OperationConfig, "effectiveFrom" | "effectiveTo">) =>
@@ -38,7 +46,7 @@ const cleanDraft = (c: ConfigDraft) => ({
   turnaroundTimeMinutes: Number(c.turnaroundTimeMinutes),
   startTime: c.startTime,
   endTime: c.endTime,
-  effectiveFrom: c.effectiveFrom,
+  effectiveFrom: dateToInstant(c.effectiveFrom),
 });
 
 /** Lưu bản nháp. Sửa bản đã duyệt/đang áp dụng thì backend tự sinh bản nháp mới (version + 1). */
@@ -46,10 +54,12 @@ export function saveConfigDraft(draft: ConfigDraft, editingId?: string) {
   if (editingId)
     return operationConfigsApi.update(Number(editingId), {
       ...cleanDraft(draft),
-      ...(draft.effectiveTo ? { effectiveTo: draft.effectiveTo } : { clearEffectiveTo: true }),
+      ...(draft.effectiveTo
+        ? { effectiveTo: dateToInstant(draft.effectiveTo) }
+        : { clearEffectiveTo: true }),
     });
   return operationConfigsApi.create(Number(draft.lineId), {
     ...cleanDraft(draft),
-    effectiveTo: draft.effectiveTo || undefined,
+    effectiveTo: draft.effectiveTo ? dateToInstant(draft.effectiveTo) : undefined,
   });
 }

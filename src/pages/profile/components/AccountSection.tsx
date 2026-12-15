@@ -7,7 +7,7 @@ import { ROLE_DESCRIPTIONS, type SessionUser } from "@/lib/auth";
 import { initials } from "@/lib/utils";
 
 export function AccountSection({ user }: { user: SessionUser }) {
-  const groups = getVisibleNavGroups(user.role);
+  const groups = getVisibleNavGroups(user.roles);
   return (
     <Section title="Tài khoản" description="Email và vai trò do Admin quản lý">
       <div className="flex items-center gap-4">
@@ -24,9 +24,13 @@ export function AccountSection({ user }: { user: SessionUser }) {
       </div>
       <div className="mt-5 space-y-2 rounded-lg bg-muted/50 p-4">
         <div className="flex items-center gap-2">
-          <RoleBadge role={user.role} />
-          <span className="text-sm text-muted-foreground">{ROLE_DESCRIPTIONS[user.role]}</span>
+          {user.roles.map((role) => (
+            <RoleBadge key={role} role={role} />
+          ))}
         </div>
+        <p className="text-sm text-muted-foreground">
+          {user.roles.map((role) => ROLE_DESCRIPTIONS[role]).join(" · ")}
+        </p>
         <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Màn hình được sử dụng
         </p>
