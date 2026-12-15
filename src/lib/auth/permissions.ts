@@ -45,13 +45,8 @@ export const ROUTE_ACCESS = {
   // Khách hàng: thông báo tới hành khách + chatbot hỗ trợ tích hợp trong app.
   // Chatbot (CHATBOT_MANAGE) chỉ Admin có; Manager không có quyền nên không thấy mục này.
   "/notifications": ADMIN,
-<<<<<<< HEAD
   "/chatbot": ADMIN,
   // Hồ sơ, ảnh thẻ và quyết định xác nhận sinh viên là của Manager (STUDENT_VERIFY); Admin không có quyền này.
-=======
-  "/chatbot": OVERSIGHT,
-  // Xác nhận sinh viên thuộc Manager; Admin thuần không thấy trang này.
->>>>>>> b3c2184e4a34f50cc0e38d5a583b80315ed68918
   "/student-verifications": MANAGER,
   // Điều hành: hộp yêu cầu hai chiều. Manager duyệt đề xuất của Admin và gửi yêu cầu cho Admin;
   // Admin xử lý yêu cầu và theo dõi đề xuất của mình. Ai được làm gì nằm ở ACTION_ACCESS.
