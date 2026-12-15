@@ -25,7 +25,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   startSession(
-    { id: "1", name: "An", email: "an@metro.vn", role: "ADMIN", permissions: [] },
+    { id: "1", name: "An", email: "an@metro.vn", role: "ADMIN", roles: ["ADMIN"], permissions: [] },
     {
       accessToken: "a",
       refreshToken: "r",

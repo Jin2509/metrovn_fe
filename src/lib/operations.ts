@@ -42,12 +42,25 @@ export function minTrainsNeeded(
   return { cycleMinutes, trains: Math.ceil(cycleMinutes / c.headwayMinutes) };
 }
 
+/** Gợi ý số tàu và giãn cách nguyên thỏa số tàu tối thiểu, sức chứa và giới hạn backend. */
+export function validOperationConfigPairs(cycleMinutes: number, available: number) {
+  const maxTrains = Math.min(available, 200);
+  const pairs: { trains: number; headway: number }[] = [];
+  for (let trains = 1; trains <= maxTrains; trains++) {
+    const headway = Math.ceil(cycleMinutes / trains);
+    if (headway > 0 && headway <= 240) {
+      pairs.push({ trains, headway });
+    }
+  }
+  return pairs;
+}
+
 const toMin = (t: string) => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 };
 
-/** errors: dữ liệu nhập sai (chặn lưu) · capacity: không đủ tàu (cho lưu nháp, chặn gửi duyệt). */
+/** errors: dữ liệu nhập sai · capacity: không đủ tàu khả dụng hoặc chưa đạt số tàu tối thiểu; cả hai đều chặn lưu/gửi. */
 export type ConfigCheck = { errors: string[]; capacity: string[]; warnings: string[] };
 
 export function checkOperationConfig(
@@ -61,9 +74,13 @@ export function checkOperationConfig(
   const capacity: string[] = [];
   const warnings: string[] = [];
   if (!(c.headwayMinutes > 0)) errors.push("Giãn cách phải lớn hơn 0");
+  else if (c.headwayMinutes > 240) errors.push("Giãn cách tối đa là 240 phút");
   if (!(c.runningTimeMinutes > 0)) errors.push("Thời gian chạy phải lớn hơn 0");
+  else if (c.runningTimeMinutes > 1440) errors.push("Thời gian chạy tối đa là 1440 phút");
   if (!(c.turnaroundTimeMinutes >= 0)) errors.push("Thời gian quay đầu không được âm");
+  else if (c.turnaroundTimeMinutes > 240) errors.push("Thời gian quay đầu tối đa là 240 phút");
   if (!(c.numberOfTrains > 0)) errors.push("Số đoàn tàu phải lớn hơn 0");
+  else if (c.numberOfTrains > 200) errors.push("Số đoàn tàu tối đa là 200");
   if (
     !/^\d{2}:\d{2}$/.test(c.startTime) ||
     !/^\d{2}:\d{2}$/.test(c.endTime) ||
@@ -76,10 +93,11 @@ export function checkOperationConfig(
   if (errors.length) return { errors, capacity, warnings };
 
   const need = minTrainsNeeded(c);
-  if (c.numberOfTrains < need.trains)
+  if (c.numberOfTrains < need.trains) {
     capacity.push(
-      `Với chu kỳ ${need.cycleMinutes} phút và giãn cách ${c.headwayMinutes} phút cần ít nhất ${need.trains} đoàn tàu, cấu hình chỉ khai báo ${c.numberOfTrains}`,
+      `Với chu kỳ ${need.cycleMinutes} phút và giãn cách ${c.headwayMinutes} phút cần tối thiểu ${need.trains} đoàn tàu; cấu hình hiện có ${c.numberOfTrains}`,
     );
+  }
   if (c.numberOfTrains > available)
     capacity.push(
       `Khai báo ${c.numberOfTrains} đoàn tàu nhưng tuyến chỉ có ${available} đoàn đang chạy hoặc sẵn sàng`,

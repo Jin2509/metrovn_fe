@@ -26,6 +26,9 @@ describe("resolveRedirectTarget", () => {
     expect(resolveRedirectTarget("/reports?from=2026-10-01", "MANAGER")).toBe(
       "/reports?from=2026-10-01",
     );
+    expect(resolveRedirectTarget("/student-verifications", ["ADMIN", "MANAGER"])).toBe(
+      "/student-verifications",
+    );
   });
 
   it("về trang tổng quan nếu vai trò không đủ quyền", () => {

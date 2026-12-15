@@ -59,14 +59,23 @@ export function waitingOn(request: WorkRequest, approvals: Approval[]): Role | n
   }
 }
 
-/** Số việc hiện ở huy hiệu menu "Hộp yêu cầu" của từng vai trò. */
-export function inboxCount(role: Role, requests: WorkRequest[], approvals: Approval[]): number {
-  if (role === "ADMIN") return requests.filter((r) => waitingOn(r, approvals) === "ADMIN").length;
-  if (role !== "MANAGER") return 0;
-  // Đề xuất chờ duyệt đã được đếm riêng, nên ở đây chỉ đếm yêu cầu chờ Manager trả lời/xác nhận.
-  const pendingChanges = approvals.filter((a) => a.status === "PENDING").length;
-  const toAnswer = requests.filter((r) => r.status === "NEEDS_INFO" || r.status === "RESOLVED");
-  return pendingChanges + toAnswer.length;
+/** Số việc ở huy hiệu hộp yêu cầu, cộng các luồng ứng với mọi vai trò của tài khoản. */
+export function inboxCount(
+  roles: Role | readonly Role[],
+  requests: WorkRequest[],
+  approvals: Approval[],
+): number {
+  const roleList = Array.isArray(roles) ? roles : [roles];
+  let count = 0;
+  if (roleList.includes("ADMIN")) {
+    count += requests.filter((r) => waitingOn(r, approvals) === "ADMIN").length;
+  }
+  if (roleList.includes("MANAGER")) {
+    // Đề xuất chờ duyệt đã được đếm riêng, nên ở đây chỉ đếm yêu cầu chờ Manager trả lời/xác nhận.
+    count += approvals.filter((a) => a.status === "PENDING").length;
+    count += requests.filter((r) => r.status === "NEEDS_INFO" || r.status === "RESOLVED").length;
+  }
+  return count;
 }
 
 export function isOverdue(request: WorkRequest, today = new Date().toISOString().slice(0, 10)) {

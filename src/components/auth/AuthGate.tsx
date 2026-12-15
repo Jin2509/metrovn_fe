@@ -62,10 +62,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (isPublic) return <>{children}</>;
   if (status !== "authenticated" || !user) return <AuthSplash />;
 
-  if (!canAccessRoute(user.role, pathname))
+  if (!canAccessRoute(user.roles, pathname))
     return (
       <AppShell title={findNavItem(pathname)?.label ?? "Không có quyền truy cập"}>
-        <AccessDenied role={user.role} pathname={pathname} />
+        <AccessDenied roles={user.roles} pathname={pathname} />
       </AppShell>
     );
 

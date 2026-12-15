@@ -9,6 +9,7 @@ import {
   requestPasswordReset,
   resetPassword,
   resolveRole,
+  resolveRoles,
   syncCurrentUser,
   updateProfile,
 } from "./auth.service";
@@ -72,6 +73,11 @@ const input = { email: " Manager@Metro.vn ", password: "Metro@2026", remember: t
 describe("resolveRole", () => {
   it("chọn vai trò web theo thứ tự ưu tiên, không có thì null", () => {
     expect(resolveRole(["ACCOUNTANT", "ADMIN"])).toBe("ADMIN");
+    expect(resolveRoles(["ACCOUNTANT", "ADMIN", "MANAGER"])).toEqual([
+      "ADMIN",
+      "MANAGER",
+      "ACCOUNTANT",
+    ]);
     expect(resolveRole(["STAFF", "MANAGER"])).toBe("MANAGER");
     expect(resolveRole(["PASSENGER"])).toBeNull();
   });
@@ -96,6 +102,14 @@ describe("login", () => {
     expect(raw).not.toContain("Metro@2026");
     expect(JSON.parse(raw).expiresAt).toBeGreaterThan(Date.now() + 13 * 24 * 3600 * 1000);
     expect(auditStore.get()[0]).toMatchObject({ actor: "Trần Thị Bình", action: "Đăng nhập" });
+  });
+
+  it("giữ mọi vai trò web để hợp nhất chức năng tài khoản đa vai trò", async () => {
+    loginOk({ roles: ["ADMIN", "MANAGER"] });
+    const user = await login(input);
+
+    expect(user.roles).toEqual(["ADMIN", "MANAGER"]);
+    expect(authStore.get().user?.roles).toEqual(["ADMIN", "MANAGER"]);
   });
 
   it("không chọn ghi nhớ: chỉ lưu trong sessionStorage", async () => {

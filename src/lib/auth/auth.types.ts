@@ -6,8 +6,10 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
-  /** Vai trò dùng để chặn route ở web, suy ra từ `GET /api/me` (xem `resolveRole`). */
+  /** Vai trò ưu tiên để tương thích các giao diện chỉ cần nhãn vai trò chính. */
   role: Role;
+  /** Mọi vai trò web của tài khoản; dùng để hợp nhất menu và chức năng được phép. */
+  roles: Role[];
   /** Mã quyền từ backend. Có thể đổi bất kỳ lúc nào nên được tải lại từ `GET /api/me`. */
   permissions: string[];
 };

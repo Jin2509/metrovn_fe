@@ -18,7 +18,10 @@ export function validateLoginDraft(draft: LoginDraft): LoginErrors {
  * Trang đích sau khi đăng nhập: quay lại trang đang xem nếu đó là đường dẫn nội bộ
  * mà vai trò được phép mở, ngược lại về trang tổng quan. Chặn open-redirect (//host, \host).
  */
-export function resolveRedirectTarget(redirect: string | undefined, role: Role): string {
+export function resolveRedirectTarget(
+  redirect: string | undefined,
+  roles: Role | readonly Role[],
+): string {
   if (
     !redirect ||
     !redirect.startsWith("/") ||
@@ -28,5 +31,5 @@ export function resolveRedirectTarget(redirect: string | undefined, role: Role):
     return "/";
   const path = normalizePath(redirect);
   if (isPublicPath(path)) return "/";
-  return canAccessRoute(role, path) ? redirect : "/";
+  return canAccessRoute(roles, path) ? redirect : "/";
 }

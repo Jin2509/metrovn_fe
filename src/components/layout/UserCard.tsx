@@ -70,7 +70,11 @@ export function UserCard({
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <RoleBadge role={user.role} />
+        <div className="flex flex-wrap gap-1">
+          {user.roles.map((role) => (
+            <RoleBadge key={role} role={role} />
+          ))}
+        </div>
         <div className="flex items-center">
           <Button
             asChild

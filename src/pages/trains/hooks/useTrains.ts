@@ -52,9 +52,9 @@ export function useTrains() {
 
   const saveEditor = async () => {
     if (!editor) return;
-    // Lỗi nhập liệu chặn lưu; thiếu tàu vẫn cho lưu nháp nhưng không gửi duyệt được.
-    const { errors } = assessConfig(editor.draft);
-    if (errors.length) return void toast.error(errors[0]);
+    const { errors, capacity } = assessConfig(editor.draft);
+    const blocking = [...errors, ...capacity];
+    if (blocking.length) return void toast.error(blocking[0]);
     if (await run(() => saveConfigDraft(editor.draft, editor.id), "Đã lưu bản nháp"))
       setEditor(null);
   };

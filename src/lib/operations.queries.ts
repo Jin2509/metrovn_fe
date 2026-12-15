@@ -11,6 +11,7 @@ import {
   type OperationConfig,
   type Train,
 } from "@/stores/operations";
+import { instantToDate } from "@/pages/trains/trains.service";
 
 export const OPERATIONS_KEY = ["operations"] as const;
 export const operationsKeys = {
@@ -41,8 +42,8 @@ export const toOperationConfig = (c: OperationConfigResponse): OperationConfig =
   turnaroundTimeMinutes: c.turnaroundTimeMinutes ?? 0,
   startTime: hhmm(c.startTime),
   endTime: hhmm(c.endTime),
-  effectiveFrom: c.effectiveFrom,
-  effectiveTo: c.effectiveTo ?? undefined,
+  effectiveFrom: instantToDate(c.effectiveFrom) ?? "",
+  effectiveTo: instantToDate(c.effectiveTo),
   status: c.status,
   createdBy: c.createdBy ?? "",
   approvedBy: c.approvedBy ?? undefined,

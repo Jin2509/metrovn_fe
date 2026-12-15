@@ -41,6 +41,8 @@ function parseSession(raw: string | null): Session | null {
       typeof u.name !== "string" ||
       typeof u.email !== "string" ||
       !isRole(u.role) ||
+      (u.roles !== undefined &&
+        (!Array.isArray(u.roles) || u.roles.length === 0 || !u.roles.every(isRole))) ||
       !Array.isArray(u.permissions) ||
       typeof data.accessToken !== "string" ||
       typeof data.refreshToken !== "string" ||
@@ -48,7 +50,10 @@ function parseSession(raw: string | null): Session | null {
       data.expiresAt <= Date.now()
     )
       return null;
-    return data as Session;
+    return {
+      ...data,
+      user: { ...u, roles: u.roles ?? [u.role] },
+    } as Session;
   } catch {
     return null;
   }

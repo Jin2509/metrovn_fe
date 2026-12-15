@@ -36,7 +36,14 @@ const seed = {
 const actAs = (role: Role, name: string) =>
   authStore.set(() => ({
     status: "authenticated",
-    user: { id: name, name, email: `${role.toLowerCase()}@metro.vn`, role, permissions: [] },
+    user: {
+      id: name,
+      name,
+      email: `${role.toLowerCase()}@metro.vn`,
+      role,
+      roles: [role],
+      permissions: [],
+    },
   }));
 const asManager = () => actAs("MANAGER", "Quản lý Demo");
 const asAdmin = () => actAs("ADMIN", "Nguyễn Văn An");

@@ -76,6 +76,14 @@ describe("canAccessRoute", () => {
     for (const role of ROLES) expect(canAccessRoute(role, "/profile"), role).toBe(true);
   });
 
+  it("tài khoản đa vai trò gộp quyền route và action", () => {
+    const roles = ["ADMIN", "MANAGER"] as const;
+    expect(canAccessRoute("ADMIN", "/student-verifications")).toBe(false);
+    expect(canAccessRoute(roles, "/student-verifications")).toBe(true);
+    expect(can(roles, "student.review")).toBe(true);
+    expect(can(roles, "student.configure")).toBe(true);
+  });
+
   it("Kế toán: giao dịch, đối soát, doanh thu, chốt kỳ", () => {
     for (const path of ["/transactions", "/reports", "/period-closing"])
       expect(canAccessRoute("ACCOUNTANT", path), path).toBe(true);

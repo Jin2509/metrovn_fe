@@ -136,9 +136,10 @@ function WorkRequestPanel({ role }: { role: "MANAGER" | "ADMIN" }) {
   );
 }
 
-function tabsFor(role: Role | null): PageTab[] {
-  if (role === "MANAGER")
-    return [
+function tabsFor(roles: readonly Role[]): PageTab[] {
+  const tabs: PageTab[] = [];
+  if (roles.includes("MANAGER")) {
+    tabs.push(
       {
         value: "inbox",
         label: "Cần tôi duyệt",
@@ -157,28 +158,32 @@ function tabsFor(role: Role | null): PageTab[] {
         icon: FileCheck2,
         content: <PoliciesPanel />,
       },
-    ];
-  return [
-    {
-      value: "work",
-      label: "Việc từ Manager",
-      icon: ClipboardList,
-      content: <WorkRequestPanel role="ADMIN" />,
-    },
-    {
-      value: "proposals",
-      label: "Đề xuất đã gửi",
-      icon: Inbox,
-      content: <ApprovalInboxPanel role="ADMIN" />,
-    },
-  ];
+    );
+  }
+  if (roles.includes("ADMIN")) {
+    tabs.push(
+      {
+        value: "work",
+        label: "Việc từ Manager",
+        icon: ClipboardList,
+        content: <WorkRequestPanel role="ADMIN" />,
+      },
+      {
+        value: "proposals",
+        label: "Đề xuất đã gửi",
+        icon: Inbox,
+        content: <ApprovalInboxPanel role="ADMIN" />,
+      },
+    );
+  }
+  return tabs;
 }
 
 export function ApprovalsPage() {
-  const { role } = useAuth();
+  const { roles } = useAuth();
   return (
     <AppShell title="Hộp yêu cầu">
-      <PageTabs tabs={tabsFor(role)} />
+      <PageTabs tabs={tabsFor(roles)} />
     </AppShell>
   );
 }

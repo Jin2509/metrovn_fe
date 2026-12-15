@@ -50,10 +50,22 @@ export function resolveRole(roles: string[]): Role | null {
   return ROLES.find((role) => roles.includes(role)) ?? null;
 }
 
+export function resolveRoles(roles: string[]): Role[] {
+  return ROLES.filter((role) => roles.includes(role));
+}
+
 function toSessionUser(me: MeResponse): SessionUser | null {
-  const role = resolveRole(me.roles);
+  const roles = resolveRoles(me.roles);
+  const role = roles[0] ?? null;
   return (
-    role && { id: me.id, name: me.fullName, email: me.email, role, permissions: me.permissions }
+    role && {
+      id: me.id,
+      name: me.fullName,
+      email: me.email,
+      role,
+      roles,
+      permissions: me.permissions,
+    }
   );
 }
 

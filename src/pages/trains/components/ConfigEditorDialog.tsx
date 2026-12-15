@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { runningTimeMinutes } from "@/lib/network";
-import { availableTrains } from "@/lib/operations";
+import { availableTrains, validOperationConfigPairs } from "@/lib/operations";
 import { assessConfig } from "@/pages/trains/trains.service";
 import type { ConfigDraft } from "@/pages/trains/trains.types";
 
@@ -42,6 +42,11 @@ export function ConfigEditorDialog({
   const d = editor.draft;
   const a = assessConfig(d);
   const fromRoute = runningTimeMinutes(d.lineId);
+  const cycleMinutes = 2 * d.runningTimeMinutes + 2 * d.turnaroundTimeMinutes;
+  const trainHeadwayMinutes = d.numberOfTrains * d.headwayMinutes;
+  const available = availableTrains(d.lineId);
+  const validPairs = validOperationConfigPairs(cycleMinutes, available).slice(0, 4);
+  const minTrainsForHeadway = d.headwayMinutes > 0 ? Math.ceil(cycleMinutes / d.headwayMinutes) : 0;
   const set = (patch: Partial<ConfigDraft>) => onChange({ ...d, ...patch });
 
   return (
@@ -115,6 +120,42 @@ export function ConfigEditorDialog({
           </div>
         </div>
 
+        <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+          <p className="font-medium">Số tàu tối thiểu để đáp ứng giãn cách</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Chu kỳ quay vòng = 2 × (thời gian chạy một chiều + thời gian quay đầu). Số tàu cần có ít
+            nhất bằng chu kỳ chia cho giãn cách, làm tròn lên.
+          </p>
+          <p className="mt-1 font-medium">Chu kỳ: {cycleMinutes} phút</p>
+          <p className="mt-1 font-medium">
+            Với giãn cách {d.headwayMinutes || 0} phút: cần ít nhất {minTrainsForHeadway} đoàn; đang
+            khai báo {d.numberOfTrains || 0} đoàn (tuyến có {available} đoàn khả dụng).
+          </p>
+          {d.numberOfTrains >= minTrainsForHeadway && d.numberOfTrains <= available ? (
+            <p className="mt-1 text-xs text-success">
+              Đủ số tàu tối thiểu và không vượt số tàu khả dụng.
+            </p>
+          ) : validPairs.length > 0 ? (
+            <p className="mt-1 text-xs text-success">
+              Gợi ý khả dụng (số tàu / giãn cách tối thiểu để đủ chu kỳ):{" "}
+              {validPairs
+                .map(({ trains, headway }) => `${trains} đoàn / ${headway} phút`)
+                .join("; ")}
+              .
+            </p>
+          ) : available === 0 ? (
+            <p className="mt-1 text-xs text-destructive">
+              Tuyến hiện không có đoàn tàu sẵn sàng hoặc đang chạy. Cần có tàu khả dụng trước khi
+              tạo cấu hình.
+            </p>
+          ) : (
+            <p className="mt-1 text-xs text-destructive">
+              Không có tổ hợp tàu/giãn cách phù hợp với số tàu khả dụng và giới hạn backend. Hãy
+              điều chỉnh giãn cách, thời gian chạy hoặc thời gian quay đầu.
+            </p>
+          )}
+        </div>
+
         {!a.errors.length && (
           <div
             className={`rounded-lg border p-3 text-sm ${a.capacity.length ? "border-destructive/40 bg-destructive/5" : "border-success/40 bg-success/5"}`}
@@ -135,7 +176,7 @@ export function ConfigEditorDialog({
             </p>
             {a.capacity.map((e) => (
               <p key={e} className="mt-1 text-xs text-destructive">
-                {e}. Vẫn lưu nháp được nhưng không gửi duyệt được.
+                {e}. Backend sẽ không cho lưu cấu hình cho đến khi điều kiện được đáp ứng.
               </p>
             ))}
             {a.warnings.map((w) => (

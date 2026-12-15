@@ -179,10 +179,10 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
-/** Menu mà vai trò này được thấy (nhóm rỗng bị ẩn). */
-export function getVisibleNavGroups(role: Role): NavGroup[] {
+/** Menu được thấy bởi ít nhất một vai trò của tài khoản (nhóm rỗng bị ẩn). */
+export function getVisibleNavGroups(roles: Role | readonly Role[]): NavGroup[] {
   return navGroups
-    .map((group) => ({ ...group, items: group.items.filter((i) => canAccessRoute(role, i.to)) }))
+    .map((group) => ({ ...group, items: group.items.filter((i) => canAccessRoute(roles, i.to)) }))
     .filter((group) => group.items.length > 0);
 }
 
