@@ -75,6 +75,16 @@ function ReviewBody({
   const [until, setUntil] = useState("");
   const reasons = reasonsOf(item);
   const reviewable = item.status === "NEEDS_REVIEW";
+  // Backend cho lật lại quyết định từ chối của AI (khiếu nại); từ chối do người xem thì hành khách nộp lại.
+  const overturn = item.status === "REJECTED" && item.decisionSource === "AI";
+  const today = new Date().toISOString().slice(0, 10);
+  const cardEnd = item.ai.validUntil;
+  const untilError =
+    until && until <= today
+      ? "Hạn ưu đãi phải sau hôm nay"
+      : until && cardEnd && until > cardEnd
+        ? `Hạn ưu đãi không được vượt hạn thẻ (${formatDate(cardEnd)})`
+        : "";
   const rows: [string, string | null, string | null][] = [
     ["Họ tên", item.declared.fullName, item.ai.fullName],
     ["Trường", item.declared.school, item.ai.school],
@@ -191,9 +201,15 @@ function ReviewBody({
             </Button>
           )}
 
-        {reviewable ? (
+        {reviewable || (overturn && canVerify) ? (
           canVerify ? (
             <div className="space-y-3 rounded-lg border p-3">
+              {overturn && (
+                <p className="text-xs text-muted-foreground">
+                  Hồ sơ này do hệ thống tự từ chối ({item.decisionReasons ?? "không rõ lý do"}). Chỉ
+                  lật lại khi hành khách khiếu nại và bạn đã xem ảnh thẻ.
+                </p>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="student-until">Ưu đãi đến ngày</Label>
                 <Input
@@ -201,20 +217,31 @@ function ReviewBody({
                   type="date"
                   className="w-48"
                   value={until}
+                  min={today}
+                  max={cardEnd ?? undefined}
+                  aria-invalid={!!untilError}
                   aria-describedby="student-until-hint"
                   onChange={(e) => setUntil(e.target.value)}
                 />
                 <p id="student-until-hint" className="text-xs text-muted-foreground">
-                  Bỏ trống: hệ thống tính theo chính sách và hạn thẻ.
+                  Bỏ trống: hệ thống tính theo chính sách và hạn thẻ
+                  {cardEnd ? `. Không được quá hạn thẻ (${formatDate(cardEnd)}).` : "."}
                 </p>
+                {untilError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {untilError}
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
-                <Button disabled={pending} onClick={() => onApprove(until)}>
-                  Duyệt
+                <Button disabled={pending || !!untilError} onClick={() => onApprove(until)}>
+                  {overturn ? "Lật lại và duyệt" : "Duyệt"}
                 </Button>
-                <Button variant="destructive" disabled={pending} onClick={onReject}>
-                  Từ chối
-                </Button>
+                {reviewable && (
+                  <Button variant="destructive" disabled={pending} onClick={onReject}>
+                    Từ chối
+                  </Button>
+                )}
               </div>
             </div>
           ) : (

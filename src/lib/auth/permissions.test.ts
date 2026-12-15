@@ -54,17 +54,19 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute("ADMIN", "/period-closing")).toBe(false);
   });
 
-  it("Manager: phê duyệt, chính sách, doanh thu và theo dõi chatbot", () => {
+  it("Manager: phê duyệt, chính sách, doanh thu và xác nhận sinh viên, không có chatbot", () => {
     expect(canAccessRoute("MANAGER", "/approvals")).toBe(true);
     expect(canAccessRoute("MANAGER", "/reports")).toBe(true);
-    expect(canAccessRoute("MANAGER", "/chatbot")).toBe(true);
+    expect(canAccessRoute("MANAGER", "/chatbot")).toBe(false);
+    expect(canAccessRoute("MANAGER", "/student-verifications")).toBe(true);
     expect(canAccessRoute("MANAGER", "/users")).toBe(false);
     expect(canAccessRoute("MANAGER", "/settings")).toBe(false);
     expect(canAccessRoute("MANAGER", "/transactions")).toBe(false);
   });
 
-  it("chatbot: Admin quản trị, Manager theo dõi, Kế toán không vào", () => {
+  it("chatbot: chỉ Admin vào", () => {
     expect(canAccessRoute("ADMIN", "/chatbot")).toBe(true);
+    expect(canAccessRoute("MANAGER", "/chatbot")).toBe(false);
     expect(canAccessRoute("ACCOUNTANT", "/chatbot")).toBe(false);
   });
 
@@ -118,6 +120,8 @@ describe("can (thao tác)", () => {
     expect(can("ADMIN", "student.review")).toBe(false);
     expect(can("ADMIN", "student.configure")).toBe(true);
     expect(can("MANAGER", "student.configure")).toBe(false);
+    expect(canAccessRoute("ADMIN", "/student-verifications")).toBe(false);
+    expect(canAccessRoute("MANAGER", "/student-verifications")).toBe(true);
     expect(canAccessRoute("ACCOUNTANT", "/student-verifications")).toBe(false);
   });
 

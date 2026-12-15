@@ -1,0 +1,20 @@
+# Compose cho website trên VPS. Workflow Deploy chép file này vào WEB_DEPLOY_PATH (mặc định /opt/metroticket-web).
+# Web chỉ mở cổng cho localhost; ra internet qua Caddy (xem docs/DEPLOY.md ở repo backend).
+name: metroticket-web
+
+services:
+  web:
+    image: ${WEB_IMAGE:?deploy-web.sh đặt WEB_IMAGE}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

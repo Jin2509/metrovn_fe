@@ -12,6 +12,13 @@ import {
 } from "react-leaflet";
 import { useEffect } from "react";
 import {
+  PLACE_GROUP_COLORS,
+  PLACE_GROUP_LABELS,
+  walkLabel,
+  type NearbyPlace,
+  type PlaceGroup,
+} from "@/lib/nearby";
+import {
   busStops,
   lineStations,
   lineStationsStore,
@@ -46,6 +53,12 @@ type Props = {
   /** Vị trí tàu (mô phỏng theo lịch) — vẽ chấm nhỏ màu đậm, chú thích hướng chạy. */
   trains?: { id: string; lat: number; lng: number; label: string }[] | undefined;
   showBus?: boolean | undefined;
+  /** "Quanh ga" của ga đang chọn: ghim theo màu nhóm, giống mục Quanh ga của mobile. */
+  places?: NearbyPlace[] | undefined;
+  /** Chỉ vẽ ghim của nhóm này; `null` vẽ tất cả. */
+  placeGroup?: PlaceGroup | null | undefined;
+  /** Ghim đang chọn trong danh sách, vẽ to và có viền. */
+  placeKey?: string | null | undefined;
   visibleLines?: string[] | undefined;
   focusStationId?: string | null | undefined;
   highlightRoute?: string | null | undefined;
@@ -94,6 +107,9 @@ export default function MetroMap({
   height = 520,
   stationStates,
   trains = [],
+  places = [],
+  placeGroup = null,
+  placeKey = null,
   onPickLocation,
   pickedPoint,
 }: Props) {
@@ -184,7 +200,7 @@ export default function MetroMap({
                 <br />
                 Tuyến: {b.routes.join(", ")}
                 <br />
-                Đi bộ ~{b.walkMinutes} phút tới ga
+                {walkLabel(b.walkMinutes)} tới ga
               </Popup>
             </CircleMarker>
           ))}
@@ -235,6 +251,49 @@ export default function MetroMap({
             </CircleMarker>
           );
         })}
+      {places
+        .filter(
+          (p) =>
+            p.lat !== null &&
+            p.lng !== null &&
+            (!placeGroup || p.group === placeGroup) &&
+            // Lớp xe buýt đã vẽ trạm buýt, không vẽ trùng.
+            !(withBus && p.group === "bus"),
+        )
+        .map((p) => (
+          <CircleMarker
+            key={`place-${p.key}`}
+            center={[p.lat!, p.lng!]}
+            radius={p.key === placeKey ? 9 : 6}
+            pathOptions={{
+              color: p.key === placeKey ? "#0f172a" : "#ffffff",
+              weight: p.key === placeKey ? 3 : 2,
+              fillColor: PLACE_GROUP_COLORS[p.group],
+              fillOpacity: 1,
+            }}
+          >
+            <Tooltip direction="top" offset={[0, -4]}>
+              {p.name}
+            </Tooltip>
+            <Popup>
+              <strong>{p.name}</strong>
+              <br />
+              {PLACE_GROUP_LABELS[p.group]} · {p.kind} · {walkLabel(p.walkMinutes)}
+              {p.routes.length > 0 && (
+                <>
+                  <br />
+                  Tuyến: {p.routes.join(", ")}
+                </>
+              )}
+              {p.address && (
+                <>
+                  <br />
+                  {p.address}
+                </>
+              )}
+            </Popup>
+          </CircleMarker>
+        ))}
       {trains.map((t) => (
         <CircleMarker
           key={t.id}

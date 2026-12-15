@@ -2,8 +2,12 @@ import { apiRequest } from "./client";
 import { V1, seg } from "./path";
 import type {
   BusRoute,
+  BusDeparture,
   BusRouteDetail,
+  BusSchedule,
   BusStop,
+  Facility,
+  FacilityCategory,
   Journey,
   NetworkResponse,
   RouteOptimize,
@@ -30,6 +34,21 @@ export const busApi = {
     apiRequest<BusStop[]>(`${V1}/bus/stops/nearby`, { query: { lat, lng, radiusKm, limit } }),
   forStation: (stationId: number, radiusKm?: number, limit?: number) =>
     apiRequest<BusStop[]>(`${V1}/stations/${seg(stationId)}/bus`, { query: { radiusKm, limit } }),
+};
+
+/** Lịch chạy buýt. Bản mobile dùng đúng các endpoint này ở màn "Xe buýt sắp đến" và chi tiết tuyến. */
+export const busScheduleApi = {
+  schedule: (route: string) => apiRequest<BusSchedule>(`${V1}/bus/routes/${seg(route)}/schedule`),
+  departures: (stationId: number) =>
+    apiRequest<BusDeparture[]>(`${V1}/stations/${seg(stationId)}/bus/departures`),
+};
+
+/** Tiện ích quanh ga (Geoapify). `radiusMeters` 50..3000, mặc định 500. */
+export const facilitiesApi = {
+  forStation: (stationId: number, category?: FacilityCategory, radiusMeters?: number) =>
+    apiRequest<Facility[]>(`${V1}/stations/${seg(stationId)}/facilities`, {
+      query: { category, radiusMeters },
+    }),
 };
 
 // Phân công nhân viên ga: cần STATION_MANAGE.

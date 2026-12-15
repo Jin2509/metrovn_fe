@@ -4,6 +4,8 @@ import { Section, StatusBadge } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { STATION_STATUS_LABELS, lineCode } from "@/lib/network";
 import { SEVERITY_LABELS } from "@/pages/notifications/notifications.constants";
+import { BusDeparturesPanel } from "@/pages/map/components/BusDeparturesPanel";
+import { NearbyPlacesPanel } from "@/pages/map/components/NearbyPlacesPanel";
 import type { useMap } from "@/pages/map/hooks/useMap";
 
 type Selected = NonNullable<ReturnType<typeof useMap>["selected"]>;
@@ -23,7 +25,7 @@ export function SelectedStationCard({
         </p>
       </Section>
     );
-  const { station: s, announcements, busStops } = selected;
+  const { station: s, announcements, nearby } = selected;
   return (
     <Section
       title={`Ga ${s.name}`}
@@ -32,11 +34,19 @@ export function SelectedStationCard({
     >
       <div className="space-y-3 text-sm">
         {s.status === "ACTIVE" && (
-          <p className="text-muted-foreground">
-            {busStops.length
-              ? `${busStops.length} trạm buýt kết nối (bật lớp xe buýt để tải)`
-              : "Bật lớp xe buýt để xem trạm buýt kết nối"}
-          </p>
+          <>
+            <h3 className="font-medium">Quanh ga</h3>
+            <NearbyPlacesPanel
+              places={nearby.places}
+              loading={nearby.loading}
+              missing={nearby.missing}
+              group={nearby.group}
+              onGroup={nearby.setGroup}
+              placeKey={nearby.placeKey}
+              onPlace={nearby.selectPlace}
+            />
+            <BusDeparturesPanel stationId={s.id} />
+          </>
         )}
         {announcements.map((a) => (
           <div key={a.id} className="rounded-md border p-2.5">

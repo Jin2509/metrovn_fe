@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+.output
+.tanstack
+.vinxi
+dist
+coverage
+e2e-results
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

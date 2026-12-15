@@ -2,6 +2,7 @@ import { LoadState, Section } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { busRoutes, stationsForRoute } from "@/stores/metro";
+import { BusRouteSchedule } from "@/pages/map/components/BusRouteSchedule";
 
 /** Danh sách tuyến buýt kết nối, chỉ hiện khi đang bật lớp xe buýt. Chọn tuyến để lọc trạm trên bản đồ. */
 export function BusRouteList({
@@ -57,6 +58,11 @@ export function BusRouteList({
           );
         })}
       </div>
+      {selectedRoute && (
+        <BusRouteSchedule
+          route={busRoutes.find((r) => r.code === selectedRoute)?.routeId ?? selectedRoute}
+        />
+      )}
     </Section>
   );
 }

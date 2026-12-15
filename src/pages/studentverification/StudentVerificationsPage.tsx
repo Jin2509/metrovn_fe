@@ -25,7 +25,10 @@ import {
 const FLOW = [
   ["Hành khách gửi thẻ", "Chụp thẻ trên app và đồng ý cho AI đọc."],
   ["AI đọc thẻ", "Backend lấy họ tên, trường, mã sinh viên, hạn thẻ và độ tin cậy."],
-  ["Đối chiếu quy tắc", "Kiểm tra hạn thẻ, danh sách trường, tên tài khoản, mã trùng."],
+  [
+    "Đối chiếu quy tắc",
+    "Kiểm tra hạn thẻ, danh sách trường, tên khớp tài khoản, mã sinh viên khớp khai báo.",
+  ],
   ["Có kết quả", "Rõ ràng thì tự duyệt hoặc tự từ chối. Nghi ngờ thì chuyển người xem."],
 ];
 
@@ -33,7 +36,7 @@ function HowItWorks() {
   return (
     <Section
       title="Hệ thống tự xử lý, Manager chỉ xem ngoại lệ"
-      description="Ảnh thẻ chỉ giữ trong thời gian lưu trữ của chính sách. Thời hạn ưu đãi không vượt hạn thẻ."
+      description="Ảnh thẻ chỉ giữ trong thời gian lưu trữ của chính sách. Hồ sơ tự duyệt có thời hạn ưu đãi không vượt hạn thẻ."
     >
       <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {FLOW.map(([title, detail], index) => (
@@ -115,7 +118,13 @@ export function StudentVerificationsPage() {
 
   return (
     <AppShell title="Xác nhận sinh viên">
-      <div className="grid gap-4 sm:grid-cols-3">
+      {!r.canVerify && (
+        <p role="note" className="rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm">
+          Tài khoản này không có quyền xem và duyệt hồ sơ sinh viên (do Manager phụ trách, ảnh thẻ
+          là dữ liệu cá nhân). Bạn chỉ chỉnh được quy tắc tự động ở tab bên dưới.
+        </p>
+      )}
+      <div className={r.canVerify ? "grid gap-4 sm:grid-cols-3" : "hidden"}>
         <StatCard
           label="Hệ thống tự xử lý"
           value={`${Math.round(stats.autoRate * 100)}%`}
@@ -143,6 +152,7 @@ export function StudentVerificationsPage() {
         tabs={[
           {
             value: "queue",
+            hidden: !r.canVerify,
             label: `Cần xem xét (${queue.length})`,
             icon: ClipboardList,
             content: (
@@ -160,6 +170,7 @@ export function StudentVerificationsPage() {
           },
           {
             value: "all",
+            hidden: !r.canVerify,
             label: "Tất cả hồ sơ",
             icon: History,
             content: (

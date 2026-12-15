@@ -1,35 +1,30 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { apiErrorMessage, busApi, type BusStop as ApiBusStop } from "@/lib/api";
+import { apiErrorMessage, busApi } from "@/lib/api";
+import { MAP_BUS_LIMIT, MAP_BUS_RADIUS_KM, toBusStops } from "@/lib/nearby";
 import { replaceBusData, type BusStop, type Station } from "@/stores/metro";
 
 const BUS_KEY = ["bus"] as const;
-/** Bán kính tìm trạm quanh ga (km) và số trạm tối đa mỗi ga. */
-const RADIUS_KM = 0.5;
-const LIMIT = 10;
-/** Tốc độ đi bộ ~80 m/phút để ước thời gian đi bộ từ ga ra trạm. */
-const WALK_M_PER_MIN = 80;
 
-/** Gộp các dòng (trạm × tuyến) backend trả về thành từng trạm kèm danh sách tuyến. */
-export function toBusStops(stationId: string, rows: ApiBusStop[]): BusStop[] {
-  const byStop = new Map<string, BusStop>();
-  for (const row of rows) {
-    const stop = byStop.get(row.stopId) ?? {
-      id: `${stationId}:${row.stopId}`,
-      name: row.name,
-      stationId,
-      lat: row.latitude,
-      lng: row.longitude,
-      walkMinutes: Math.max(1, Math.round((row.distanceMeters ?? 0) / WALK_M_PER_MIN)),
-      routes: [],
-    };
-    // `routes` là danh sách đã tách; `routeCode` ("8,19") chỉ dùng khi backend cũ không trả `routes`.
-    const codes = row.routes?.length ? row.routes : (row.routeCode ?? "").split(",");
-    for (const code of codes.map((c) => c.trim()))
-      if (code && !stop.routes.includes(code)) stop.routes.push(code);
-    byStop.set(row.stopId, stop);
-  }
-  return [...byStop.values()];
+/**
+ * Lớp xe buýt trên bản đồ, cùng quy ước với mobile (`fetchBusStops`): mỗi ga lấy tối đa
+ * `MAP_BUS_LIMIT` trạm trong `MAP_BUS_RADIUS_KM`, gộp các tuyến theo `stopId`, và một trạm gần hai ga
+ * chỉ tính một lần (thuộc ga xuất hiện trước).
+ */
+export function mapBusStops(
+  stations: Station[],
+  rowsByStation: (Parameters<typeof toBusStops>[0] | undefined)[],
+) {
+  const seen = new Set<string>();
+  const out: BusStop[] = [];
+  stations.forEach((station, i) => {
+    for (const stop of toBusStops(rowsByStation[i] ?? [])) {
+      if (seen.has(stop.id)) continue;
+      seen.add(stop.id);
+      out.push({ ...stop, stationId: station.id });
+    }
+  });
+  return out;
 }
 
 /** Tuyến buýt và trạm buýt quanh từng ga (dữ liệu bên ngoài, chỉ tải khi bật lớp xe buýt). */
@@ -43,8 +38,8 @@ export function useBusData(stations: Station[], enabled: boolean) {
   });
   const stops = useQueries({
     queries: stations.map((station) => ({
-      queryKey: [...BUS_KEY, "station", station.id],
-      queryFn: () => busApi.forStation(Number(station.id), RADIUS_KM, LIMIT),
+      queryKey: [...BUS_KEY, "station", station.id, MAP_BUS_RADIUS_KM, MAP_BUS_LIMIT],
+      queryFn: () => busApi.forStation(Number(station.id), MAP_BUS_RADIUS_KM, MAP_BUS_LIMIT),
       enabled,
       retry: false,
       staleTime: 10 * 60_000,
@@ -54,8 +49,16 @@ export function useBusData(stations: Station[], enabled: boolean) {
   useEffect(() => {
     if (!routes.data) return;
     replaceBusData(
-      routes.data.map((r) => ({ code: r.code, name: r.name, description: r.description ?? "" })),
-      stations.flatMap((station, i) => toBusStops(station.id, stops[i]?.data ?? [])),
+      routes.data.map((r) => ({
+        code: r.code,
+        name: r.name,
+        description: r.description ?? "",
+        routeId: r.routeId,
+      })),
+      mapBusStops(
+        stations,
+        stops.map((q) => q.data),
+      ),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

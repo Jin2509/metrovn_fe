@@ -65,6 +65,9 @@ function SystemMapPanel() {
               onSelectStation={m.selectStation}
               stationStates={m.stationStates}
               trains={m.trains}
+              places={m.nearby.places}
+              placeGroup={m.nearby.group}
+              placeKey={m.nearby.placeKey}
             />
             <p className="px-1 text-xs text-muted-foreground">
               Vị trí tàu là mô phỏng theo cấu hình vận hành đang áp dụng và thời gian chạy giữa các

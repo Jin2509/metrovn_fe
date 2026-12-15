@@ -11,10 +11,10 @@ import {
   lineStationsStore,
   linesStore,
   stationsStore,
-  stopsForStation,
 } from "@/stores/metro";
 import { operationConfigsStore } from "@/stores/operations";
 import { useBusData } from "@/pages/map/hooks/useBusData";
+import { useStationPlaces } from "@/pages/map/hooks/useStationPlaces";
 import {
   activeForPassengers,
   useAnnouncementsData,
@@ -46,6 +46,7 @@ export function useMap() {
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
   const stations = stationsStore.use();
   const bus = useBusData(stations, showBus);
+  const nearby = useStationPlaces(selectedStationId);
   // Vẽ lại khi nạp xong dữ liệu xe buýt (bản đồ đọc thẳng mảng `busStops`).
   busVersionStore.use();
   const rows = lineStationsStore.use();
@@ -130,12 +131,16 @@ export function useMap() {
     config,
     active,
     selectedStationId,
-    selectStation: setSelectedStationId,
+    selectStation: (id: string | null) => {
+      if (id !== selectedStationId) nearby.reset();
+      setSelectedStationId(id);
+    },
+    nearby,
     selected: station
       ? {
           station,
           announcements: active.filter((a) => a.stationId === station.id),
-          busStops: stopsForStation(station.id),
+          nearby,
         }
       : null,
     kpis: {

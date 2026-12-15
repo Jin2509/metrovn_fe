@@ -518,6 +518,69 @@ export type BusRouteDetail = {
   variants: BusRouteVariant[];
 };
 
+/** Nhóm tiện ích backend trả về (`FacilityCategory`). */
+export type FacilityCategory =
+  | "FOOD"
+  | "HEALTH"
+  | "EDUCATION"
+  | "SHOP"
+  | "PARK"
+  | "BANK"
+  | "TRANSPORT"
+  | "ENTERTAINMENT"
+  | "OTHER";
+/** Tiện ích quanh ga (`GET /stations/{id}/facilities`, nguồn Geoapify). */
+export type Facility = {
+  id: string;
+  key: string;
+  name: string;
+  category: FacilityCategory;
+  subCategory: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  distanceMeters: number | null;
+  address: string | null;
+  source: string | null;
+};
+/** Xe buýt sắp đến một trạm quanh ga (`/stations/{id}/bus/departures`). */
+export type BusDeparture = {
+  routeId: string;
+  code: string;
+  toward: string;
+  outbound: boolean;
+  headway: string | null;
+  stopId: string | null;
+  stopName: string | null;
+  stopLat: number | null;
+  stopLng: number | null;
+  /** Giờ khởi hành "HH:mm", gần nhất trước. */
+  times: string[];
+};
+export type BusScheduleDirection = {
+  outbound: boolean;
+  startStop: string;
+  endStop: string;
+  operationTime: string | null;
+  headway: string | null;
+  runningMinutes: number | null;
+  applyDates: string | null;
+};
+/** Biểu đồ giờ của một tuyến (`/bus/routes/{route}/schedule`). */
+export type BusSchedule = {
+  routeId: string;
+  code: string;
+  name: string;
+  type: string | null;
+  distanceKm: number | null;
+  operator: string | null;
+  operationTime: string | null;
+  headway: string | null;
+  tripMinutes: number | null;
+  tripsPerDay: number | null;
+  fares: string[];
+  directions: BusScheduleDirection[];
+};
+
 // ---- Phân công nhân viên ga (/api/v1, cần STATION_MANAGE) ----
 
 export type StaffAssignment = {

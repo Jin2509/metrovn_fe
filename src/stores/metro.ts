@@ -42,6 +42,8 @@ export type BusRoute = {
   code: string;
   name: string;
   description: string;
+  /** Mã của nhà cung cấp, dùng để tải biểu đồ giờ (`/bus/routes/{routeId}/schedule`). */
+  routeId?: string | null;
 };
 
 /** Mảng dùng chung cho các chỗ chỉ đọc; nạp dữ liệu bằng `replaceLines`. */

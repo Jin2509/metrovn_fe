@@ -43,11 +43,11 @@ export const ROUTE_ACCESS = {
   "/tickets": ADMIN,
   "/green-journey": ADMIN,
   // Khách hàng: thông báo tới hành khách + chatbot hỗ trợ tích hợp trong app.
-  // Manager chỉ xem tab "Thống kê"; lịch sử hội thoại và kho tri thức là của Admin (ACTION_ACCESS).
+  // Chatbot (CHATBOT_MANAGE) chỉ Admin có; Manager không có quyền nên không thấy mục này.
   "/notifications": ADMIN,
-  "/chatbot": OVERSIGHT,
-  // Hệ thống tự xác nhận sinh viên. Admin chỉnh quy tắc, Manager xem hồ sơ ngoại lệ (ACTION_ACCESS).
-  "/student-verifications": OVERSIGHT,
+  "/chatbot": ADMIN,
+  // Hồ sơ, ảnh thẻ và quyết định xác nhận sinh viên là của Manager (STUDENT_VERIFY); Admin không có quyền này.
+  "/student-verifications": MANAGER,
   // Điều hành: hộp yêu cầu hai chiều. Manager duyệt đề xuất của Admin và gửi yêu cầu cho Admin;
   // Admin xử lý yêu cầu và theo dõi đề xuất của mình. Ai được làm gì nằm ở ACTION_ACCESS.
   "/approvals": OVERSIGHT,
@@ -85,7 +85,7 @@ export const ACTION_ACCESS = {
   "incidents.manage": OVERSIGHT,
   /** Quyết định hồ sơ sinh viên máy không tự xử lý được, như các phê duyệt khác của Manager. */
   "student.review": MANAGER,
-  /** Đề xuất thêm/xóa trường trong danh sách tự duyệt. */
+  /** Chỉnh quy tắc tự động xác nhận sinh viên (backend áp dụng ngay, quyền STUDENT_POLICY_MANAGE). Admin không có quyền xem hay duyệt hồ sơ. */
   "student.configure": ADMIN,
   /** Đề xuất thay đổi tham số hệ thống. */
   "params.edit": ADMIN,

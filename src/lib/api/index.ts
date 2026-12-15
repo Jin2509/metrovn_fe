@@ -7,7 +7,7 @@ export { adminAuditApi, adminRbacApi, adminUsersApi } from "./admin.api";
 export { notificationsApi } from "./notifications.api";
 export { lineTransfersApi, linesApi, publicLinesApi, stationsApi } from "./network.api";
 export { operationConfigsApi, trainsApi } from "./operations.api";
-export { busApi, mapApi, staffAssignmentsApi } from "./map.api";
+export { busApi, busScheduleApi, facilitiesApi, mapApi, staffAssignmentsApi } from "./map.api";
 export { faresApi, ticketPricesApi, ticketProductsApi, ticketsApi } from "./tickets.api";
 export { paymentsApi, transactionsApi } from "./payments.api";
 export { reportsApi } from "./reports.api";
